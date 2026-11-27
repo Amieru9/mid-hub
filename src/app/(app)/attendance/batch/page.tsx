@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { PERMISSIONS } from "@/lib/permissions";
 import { ATTENDANCE_STATUSES } from "@/lib/attendance-statuses";
+import { toDateInput } from "@/lib/date";
 import { ActionForm } from "@/components/ActionForm";
 import { saveBatchAttendance } from "@/app/actions/attendance";
 import { EmployeePicker } from "./EmployeePicker";
@@ -13,28 +14,33 @@ export default async function BatchPage() {
     where: { isActive: true },
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
   });
-  const defaultMonth = new Date().toISOString().slice(0, 7);
+  const today = toDateInput(new Date());
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Batch Attendance — Monthly</h1>
+          <h1 className="text-2xl font-bold">Batch Attendance</h1>
           <p className="text-sm text-slate-500">
-            Apply a status to many employees across a full month in one click.
+            Apply a status to many employees over any date range.
           </p>
         </div>
-        <Link href="/attendance" className="text-sm text-blue-600 hover:underline">
-          ← Daily attendance
+        <Link href="/attendance/monthly" className="text-sm text-blue-600 hover:underline">
+          ← Monthly grid
         </Link>
       </div>
 
       <section className="rounded-lg border border-slate-200 bg-white p-4">
-        <ActionForm action={saveBatchAttendance} submitLabel="Apply to month">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <ActionForm action={saveBatchAttendance} submitLabel="Apply">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600">Month</span>
-              <input name="month" type="month" required defaultValue={defaultMonth}
+              <span className="mb-1 block text-xs font-medium text-slate-600">Start date</span>
+              <input name="startDate" type="date" required defaultValue={today}
+                className="w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">End date</span>
+              <input name="endDate" type="date" required defaultValue={today}
                 className="w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900" />
             </label>
             <label className="block">
@@ -50,14 +56,18 @@ export default async function BatchPage() {
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-medium text-slate-600">Apply to</span>
-              <select name="scope" defaultValue="weekdays"
+              <select name="scope" defaultValue="all"
                 className="w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900">
                 <option value="all">All days</option>
-                <option value="weekdays">Weekdays only (Mon–Fri)</option>
-                <option value="weekends">Weekends only (Sat–Sun)</option>
+                <option value="weekdays">Weekdays only</option>
+                <option value="weekends">Weekends only</option>
               </select>
             </label>
           </div>
+
+          <label className="mt-2 flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" name="skipExisting" /> Skip days that already have a status
+          </label>
 
           <div className="mt-4">
             <span className="mb-2 block text-xs font-medium text-slate-600">Employees</span>
@@ -73,10 +83,13 @@ export default async function BatchPage() {
         </ActionForm>
       </section>
 
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-        <strong>Heads-up:</strong> Batch apply <em>overwrites</em> any existing status for each
-        day in the selected range. Use the <strong>Clear</strong> option to remove all records for
-        the chosen month instead.
+      <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
+        <strong>Examples:</strong>
+        <ul className="mt-1 list-disc pl-5 space-y-0.5">
+          <li><strong>Caravan, Nov 28–29</strong> → start=2026-11-28, end=2026-11-29, status=Caravan, select only those employees</li>
+          <li><strong>Holiday for everyone, Nov 2</strong> → start=end=2026-11-02, status=Holiday, Select all</li>
+          <li><strong>Absent every weekend</strong> → start/end = month, scope=Weekends</li>
+        </ul>
       </div>
     </div>
   );

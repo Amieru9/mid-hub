@@ -89,7 +89,6 @@ export async function saveDtrMonth(_p: State, fd: FormData): Promise<State> {
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
 
   const employees = await prisma.employee.findMany({ where: { isActive: true }, include: { shift: true } });
-  const byId = new Map(employees.map(e => [e.id, e]));
 
   const ops: Promise<unknown>[] = [];
   const touched: { employeeId: string; date: Date }[] = [];
@@ -97,28 +96,35 @@ export async function saveDtrMonth(_p: State, fd: FormData): Promise<State> {
 
   for (const emp of employees) {
     for (let d = 1; d <= daysInMonth; d++) {
-      const inKey = `in_${emp.id}_${d}`;
-      const outKey = `out_${emp.id}_${d}`;
-      if (!fd.has(inKey) && !fd.has(outKey)) continue;
-      const timeIn = String(fd.get(inKey) ?? "").trim();
-      const timeOut = String(fd.get(outKey) ?? "").trim();
+      const key = `cell_${emp.id}_${d}`;
+      if (!fd.has(key)) continue;
+      const raw = String(fd.get(key) ?? "").trim();
       const date = new Date(Date.UTC(y, m - 1, d));
 
-      if (!timeIn && !timeOut) {
+      if (!raw) {
         ops.push(prisma.dtrEntry.deleteMany({ where: { employeeId: emp.id, date } }));
         touched.push({ employeeId: emp.id, date });
         continue;
       }
-      if (!timeIn || !timeOut) {
-        errors.push(`${emp.idNumber} day ${d}: both in/out required`);
+
+      const match = raw.match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/);
+      if (!match) {
+        errors.push(`${emp.idNumber} d${d}: use HH:MM-HH:MM`);
         continue;
       }
-      if (!isHHmm(timeIn) || !isHHmm(timeOut) || timeIn >= timeOut) {
-        errors.push(`${emp.idNumber} day ${d}: invalid times`);
+      const timeIn = match[1].padStart(5, "0");
+      const timeOut = match[2].padStart(5, "0");
+
+      if (!isHHmm(timeIn) || !isHHmm(timeOut)) {
+        errors.push(`${emp.idNumber} d${d}: invalid time`);
+        continue;
+      }
+      if (timeIn >= timeOut) {
+        errors.push(`${emp.idNumber} d${d}: in before out`);
         continue;
       }
       if (!emp.shift) {
-        errors.push(`${emp.idNumber} has no shift`);
+        errors.push(`${emp.idNumber}: no shift`);
         continue;
       }
 
@@ -140,6 +146,6 @@ export async function saveDtrMonth(_p: State, fd: FormData): Promise<State> {
   revalidatePath("/attendance/monthly");
 
   if (errors.length > 0)
-    return { error: `Saved ${ops.length} row(s). Skipped: ${errors.slice(0, 3).join(" · ")}${errors.length > 3 ? "…" : ""}` };
+    return { error: `Saved ${ops.length}. Skipped: ${errors.slice(0, 3).join(" · ")}${errors.length > 3 ? "…" : ""}` };
   return { error: "", ok: `Saved ${ops.length} row(s) for ${month}.` };
 }

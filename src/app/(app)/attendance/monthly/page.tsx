@@ -8,20 +8,13 @@ import { saveAttendanceMonth, applyAutoRules } from "@/app/actions/attendance";
 
 const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 
-type Day = { d: number; dow: number; isWeekend: boolean };
-
-function buildDays(y: number, m: number, daysInMonth: number): Day[] {
-  return Array.from({ length: daysInMonth }, (_, i) => {
-    const d = i + 1;
-    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    return { d, dow, isWeekend: dow === 0 || dow === 6 };
-  });
-}
-
-export default async function MonthlyPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+export default async function MonthlyPage({
+  searchParams,
+}: { searchParams: Promise<{ month?: string; half?: string }> }) {
   const user = await requirePermission(PERMISSIONS.ATTENDANCE_VIEW);
   const sp = await searchParams;
   const month = sp.month ?? new Date().toISOString().slice(0, 7);
+  const half = sp.half === "2" ? 2 : 1;
   const [y, m] = month.split("-").map(Number);
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const start = new Date(Date.UTC(y, m - 1, 1));
@@ -33,23 +26,31 @@ export default async function MonthlyPage({ searchParams }: { searchParams: Prom
     prisma.attendance.findMany({ where: { date: { gte: start, lte: end } } }),
   ]);
   const map = new Map(records.map(r => [`${r.employeeId}|${r.date.getUTCDate()}`, r.status]));
-  const days = buildDays(y, m, daysInMonth);
-  const firstHalf = days.filter(d => d.d <= 15);
-  const secondHalf = days.filter(d => d.d > 15);
 
-  const DayHeader = ({ day }: { day: Day }) => (
-    <th key={day.d} className={`px-1 py-1 text-center ${day.isWeekend ? "bg-amber-100 text-amber-800" : ""}`}>
-      <div>{day.d}</div>
-      <div className="text-[10px] opacity-70">{DOW[day.dow]}</div>
-    </th>
+  const allDays = Array.from({ length: daysInMonth }, (_, i) => {
+    const d = i + 1;
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    return { d, dow, isWeekend: dow === 0 || dow === 6 };
+  });
+  const days = allDays.filter(d => (half === 1 ? d.d <= 15 : d.d > 15));
+
+  const toggle = (h: 1 | 2, label: string) => (
+    <Link
+      href={`/attendance/monthly?month=${month}&half=${h}`}
+      className={`rounded px-3 py-1.5 text-sm font-medium ${
+        half === h ? "bg-slate-900 text-white" : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+      }`}
+    >
+      {label}
+    </Link>
   );
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Attendance — Monthly Grid</h1>
-          <p className="text-sm text-slate-500">Split in two halves. Weekends are highlighted.</p>
+          <h1 className="text-2xl font-bold">Attendance — Monthly</h1>
+          <p className="text-sm text-slate-500">Choose cutoff half. Weekends highlighted.</p>
         </div>
         <form className="flex items-end gap-2">
           <label className="text-xs font-medium text-slate-600">
@@ -57,9 +58,15 @@ export default async function MonthlyPage({ searchParams }: { searchParams: Prom
             <input type="month" name="month" defaultValue={month}
               className="mt-1 block rounded border border-slate-300 px-3 py-2 text-sm text-slate-900" />
           </label>
+          <input type="hidden" name="half" value={half} />
           <button className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white">Go</button>
           <Link href="/attendance" className="text-sm text-blue-600 hover:underline">Daily →</Link>
         </form>
+      </div>
+
+      <div className="flex items-center gap-2">
+        {toggle(1, "Days 1–15")}
+        {toggle(2, `Days 16–${daysInMonth}`)}
       </div>
 
       {canManage && (
@@ -68,126 +75,86 @@ export default async function MonthlyPage({ searchParams }: { searchParams: Prom
             <input type="hidden" name="month" value={month} />
           </ActionForm>
           <span className="text-xs text-slate-500">
-            Auto-fills <strong>Absent</strong> for past weekdays with no DTR + <strong>Late</strong> for late DTR.
+            Auto-fills <strong>Absent</strong> for past weekdays with no DTR + <strong>Late</strong> from late DTR.
           </span>
         </div>
       )}
 
       {canManage ? (
-        <ActionForm action={saveAttendanceMonth} submitLabel="Save month">
+        <ActionForm action={saveAttendanceMonth} submitLabel="Save cutoff">
           <input type="hidden" name="month" value={month} />
-
-          <div className="space-y-4 p-2">
-            <div>
-              <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">Days 1–15</h3>
-              <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                <table className="min-w-max text-xs">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-600">
-                      <th className="sticky left-0 z-20 bg-slate-100 px-2 py-2 text-left">Employee</th>
-                      {firstHalf.map(day => <DayHeader key={day.d} day={day} />)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {employees.map(e => (
-                      <tr key={e.id} className="border-t border-slate-100">
-                        <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-2 py-1 font-medium">
-                          {e.lastName}, {e.firstName}
-                        </td>
-                        {firstHalf.map(day => (
-                          <td key={day.d} className={`px-0.5 py-0.5 ${day.isWeekend ? "bg-amber-50" : ""}`}>
-                            <select
-                              name={`status_${e.id}_${day.d}`}
-                              defaultValue={map.get(`${e.id}|${day.d}`) ?? ""}
-                              className={`w-[64px] rounded border border-slate-200 px-1 py-0.5 text-xs ${day.isWeekend ? "bg-amber-50" : "bg-white"} text-slate-900`}
-                            >
-                              <option value="">—</option>
-                              {ATTENDANCE_STATUSES.map(s => (
-                                <option key={s.value} value={s.value}>{s.short}</option>
-                              ))}
-                            </select>
-                          </td>
-                        ))}
-                      </tr>
+          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-slate-100 text-slate-600">
+                  <th className="sticky left-0 z-20 bg-slate-100 px-3 py-2 text-left">Employee</th>
+                  {days.map(day => (
+                    <th key={day.d} className={`px-1 py-2 text-center ${day.isWeekend ? "bg-amber-100 text-amber-800" : ""}`}>
+                      <div className="text-sm">{day.d}</div>
+                      <div className="text-[10px] opacity-70">{DOW[day.dow]}</div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {employees.map(e => (
+                  <tr key={e.id} className="border-t border-slate-100">
+                    <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-3 py-1 font-medium">
+                      {e.lastName}, {e.firstName}
+                    </td>
+                    {days.map(day => (
+                      <td key={day.d} className={`px-0.5 py-0.5 ${day.isWeekend ? "bg-amber-50" : ""}`}>
+                        <select
+                          name={`status_${e.id}_${day.d}`}
+                          defaultValue={map.get(`${e.id}|${day.d}`) ?? ""}
+                          className={`w-[72px] rounded border border-slate-200 px-1 py-1 text-xs ${day.isWeekend ? "bg-amber-50" : "bg-white"} text-slate-900`}
+                        >
+                          <option value="">—</option>
+                          {ATTENDANCE_STATUSES.map(s => (
+                            <option key={s.value} value={s.value}>{s.short}</option>
+                          ))}
+                        </select>
+                      </td>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">Days 16–{daysInMonth}</h3>
-              <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                <table className="min-w-max text-xs">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-600">
-                      <th className="sticky left-0 z-20 bg-slate-100 px-2 py-2 text-left">Employee</th>
-                      {secondHalf.map(day => <DayHeader key={day.d} day={day} />)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {employees.map(e => (
-                      <tr key={e.id} className="border-t border-slate-100">
-                        <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-2 py-1 font-medium">
-                          {e.lastName}, {e.firstName}
-                        </td>
-                        {secondHalf.map(day => (
-                          <td key={day.d} className={`px-0.5 py-0.5 ${day.isWeekend ? "bg-amber-50" : ""}`}>
-                            <select
-                              name={`status_${e.id}_${day.d}`}
-                              defaultValue={map.get(`${e.id}|${day.d}`) ?? ""}
-                              className={`w-[64px] rounded border border-slate-200 px-1 py-0.5 text-xs ${day.isWeekend ? "bg-amber-50" : "bg-white"} text-slate-900`}
-                            >
-                              <option value="">—</option>
-                              {ATTENDANCE_STATUSES.map(s => (
-                                <option key={s.value} value={s.value}>{s.short}</option>
-                              ))}
-                            </select>
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </ActionForm>
       ) : (
-        <div className="space-y-4">
-          {[{ label: "Days 1–15", list: firstHalf }, { label: `Days 16–${daysInMonth}`, list: secondHalf }].map(({ label, list }) => (
-            <div key={label}>
-              <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">{label}</h3>
-              <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                <table className="min-w-max text-xs">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-600">
-                      <th className="sticky left-0 z-20 bg-slate-100 px-2 py-2 text-left">Employee</th>
-                      {list.map(day => <DayHeader key={day.d} day={day} />)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {employees.map(e => (
-                      <tr key={e.id} className="border-t border-slate-100">
-                        <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-2 py-1 font-medium">
-                          {e.lastName}, {e.firstName}
-                        </td>
-                        {list.map(day => {
-                          const st = map.get(`${e.id}|${day.d}`);
-                          const meta = ATTENDANCE_STATUSES.find(s => s.value === st);
-                          return (
-                            <td key={day.d} className={`px-1 py-1 text-center ${day.isWeekend ? "bg-amber-50" : ""} ${meta ? meta.badge : ""}`}>
-                              {meta?.short ?? ""}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ))}
+        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-slate-100 text-slate-600">
+                <th className="sticky left-0 z-20 bg-slate-100 px-3 py-2 text-left">Employee</th>
+                {days.map(day => (
+                  <th key={day.d} className={`px-1 py-2 text-center ${day.isWeekend ? "bg-amber-100 text-amber-800" : ""}`}>
+                    <div className="text-sm">{day.d}</div>
+                    <div className="text-[10px] opacity-70">{DOW[day.dow]}</div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {employees.map(e => (
+                <tr key={e.id} className="border-t border-slate-100">
+                  <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-3 py-1 font-medium">
+                    {e.lastName}, {e.firstName}
+                  </td>
+                  {days.map(day => {
+                    const st = map.get(`${e.id}|${day.d}`);
+                    const meta = ATTENDANCE_STATUSES.find(s => s.value === st);
+                    return (
+                      <td key={day.d} className={`px-1 py-1 text-center ${day.isWeekend ? "bg-amber-50" : ""} ${meta ? meta.badge : ""}`}>
+                        {meta?.short ?? ""}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 

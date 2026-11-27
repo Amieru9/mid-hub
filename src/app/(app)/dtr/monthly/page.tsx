@@ -2,25 +2,15 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, can } from "@/lib/rbac";
 import { PERMISSIONS } from "@/lib/permissions";
-import { ActionForm } from "@/components/ActionForm";
-import { saveDtrMonth } from "@/app/actions/dtr";
+import { DtrMonthlyGrid } from "./DtrMonthlyGrid";
 
-const DOW = ["S", "M", "T", "W", "T", "F", "S"];
-
-type Day = { d: number; dow: number; isWeekend: boolean };
-
-function buildDays(y: number, m: number, daysInMonth: number): Day[] {
-  return Array.from({ length: daysInMonth }, (_, i) => {
-    const d = i + 1;
-    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    return { d, dow, isWeekend: dow === 0 || dow === 6 };
-  });
-}
-
-export default async function DtrMonthlyPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+export default async function DtrMonthlyPage({
+  searchParams,
+}: { searchParams: Promise<{ month?: string; half?: string }> }) {
   const user = await requirePermission(PERMISSIONS.DTR_VIEW);
   const sp = await searchParams;
   const month = sp.month ?? new Date().toISOString().slice(0, 7);
+  const half = sp.half === "2" ? 2 : 1;
   const [y, m] = month.split("-").map(Number);
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const start = new Date(Date.UTC(y, m - 1, 1));
@@ -31,24 +21,42 @@ export default async function DtrMonthlyPage({ searchParams }: { searchParams: P
     prisma.employee.findMany({ where: { isActive: true }, include: { shift: true }, orderBy: [{ lastName: "asc" }] }),
     prisma.dtrEntry.findMany({ where: { date: { gte: start, lte: end } } }),
   ]);
-  const map = new Map(entries.map(r => [`${r.employeeId}|${r.date.getUTCDate()}`, r]));
-  const days = buildDays(y, m, daysInMonth);
-  const firstHalf = days.filter(d => d.d <= 15);
-  const secondHalf = days.filter(d => d.d > 15);
 
-  const DayHeader = ({ day }: { day: Day }) => (
-    <th key={day.d} className={`px-1 py-1 text-center ${day.isWeekend ? "bg-amber-100 text-amber-800" : ""}`}>
-      <div>{day.d}</div>
-      <div className="text-[10px] opacity-70">{DOW[day.dow]}</div>
-    </th>
+  const allDays = Array.from({ length: daysInMonth }, (_, i) => {
+    const d = i + 1;
+    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    return { d, dow, isWeekend: dow === 0 || dow === 6 };
+  });
+  const days = allDays.filter(d => (half === 1 ? d.d <= 15 : d.d > 15));
+
+  const initialValues: Record<string, string> = {};
+  for (const r of entries) {
+    const d = r.date.getUTCDate();
+    if ((half === 1 && d <= 15) || (half === 2 && d > 15)) {
+      initialValues[`${r.employeeId}_${d}`] = `${r.timeIn}-${r.timeOut}`;
+    }
+  }
+
+  const toggle = (h: 1 | 2, label: string) => (
+    <Link
+      href={`/dtr/monthly?month=${month}&half=${h}`}
+      className={`rounded px-3 py-1.5 text-sm font-medium ${
+        half === h ? "bg-slate-900 text-white" : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+      }`}
+    >
+      {label}
+    </Link>
   );
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">DTR — Monthly Grid</h1>
-          <p className="text-sm text-slate-500">Type time-in / time-out. Late is auto-marked on save.</p>
+          <h1 className="text-2xl font-bold">DTR — Monthly</h1>
+          <p className="text-sm text-slate-500">
+            Type <code className="rounded bg-slate-100 px-1 font-mono">HH:MM-HH:MM</code> per cell
+            (e.g. <code className="rounded bg-slate-100 px-1 font-mono">07:00-16:00</code>). Use <strong>Fill</strong> to auto-apply to all weekdays.
+          </p>
         </div>
         <form className="flex items-end gap-2">
           <label className="text-xs font-medium text-slate-600">
@@ -56,104 +64,35 @@ export default async function DtrMonthlyPage({ searchParams }: { searchParams: P
             <input type="month" name="month" defaultValue={month}
               className="mt-1 block rounded border border-slate-300 px-3 py-2 text-sm text-slate-900" />
           </label>
+          <input type="hidden" name="half" value={half} />
           <button className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white">Go</button>
           <Link href="/dtr" className="text-sm text-blue-600 hover:underline">Daily →</Link>
         </form>
       </div>
 
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
-        Empty cells are ignored. Enter <em>both</em> in &amp; out to save. Clearing both deletes the entry.
+      <div className="flex items-center gap-2">
+        {toggle(1, "Days 1–15")}
+        {toggle(2, `Days 16–${daysInMonth}`)}
       </div>
 
       {canManage ? (
-        <ActionForm action={saveDtrMonth} submitLabel="Save month">
-          <input type="hidden" name="month" value={month} />
-
-          <div className="space-y-4 p-2">
-            {[{ label: "Days 1–15", list: firstHalf }, { label: `Days 16–${daysInMonth}`, list: secondHalf }].map(({ label, list }) => (
-              <div key={label}>
-                <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">{label}</h3>
-                <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                  <table className="min-w-max text-xs">
-                    <thead>
-                      <tr className="bg-slate-100 text-slate-600">
-                        <th className="sticky left-0 z-20 bg-slate-100 px-2 py-2 text-left">Employee</th>
-                        {list.map(day => <DayHeader key={day.d} day={day} />)}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {employees.map(e => (
-                        <tr key={e.id} className="border-t border-slate-100">
-                          <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-2 py-1 font-medium">
-                            {e.lastName}, {e.firstName}
-                            <div className="text-[10px] font-normal text-slate-400">
-                              {e.shift ? `${e.shift.startTime}–${e.shift.endTime}` : "no shift"}
-                            </div>
-                          </td>
-                          {list.map(day => {
-                            const row = map.get(`${e.id}|${day.d}`);
-                            return (
-                              <td key={day.d} className={`px-0.5 py-0.5 ${day.isWeekend ? "bg-amber-50" : ""}`}>
-                                <div className="flex flex-col gap-0.5">
-                                  <input
-                                    type="time"
-                                    name={`in_${e.id}_${day.d}`}
-                                    defaultValue={row?.timeIn ?? ""}
-                                    className={`w-[60px] rounded border border-slate-200 px-0.5 py-0.5 text-[10px] ${day.isWeekend ? "bg-amber-50" : "bg-white"} text-slate-900`}
-                                  />
-                                  <input
-                                    type="time"
-                                    name={`out_${e.id}_${day.d}`}
-                                    defaultValue={row?.timeOut ?? ""}
-                                    className={`w-[60px] rounded border border-slate-200 px-0.5 py-0.5 text-[10px] ${day.isWeekend ? "bg-amber-50" : "bg-white"} text-slate-900`}
-                                  />
-                                </div>
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ))}
-          </div>
-        </ActionForm>
+        <DtrMonthlyGrid
+          month={month}
+          days={days}
+          employees={employees.map(e => ({
+            id: e.id,
+            idNumber: e.idNumber,
+            firstName: e.firstName,
+            lastName: e.lastName,
+            shift: e.shift ? `${e.shift.startTime}–${e.shift.endTime}` : null,
+            shiftIn: e.shift?.startTime ?? null,
+            shiftOut: e.shift?.endTime ?? null,
+        }))}
+          initialValues={initialValues}
+        />
       ) : (
-        <div className="space-y-4">
-          {[{ label: "Days 1–15", list: firstHalf }, { label: `Days 16–${daysInMonth}`, list: secondHalf }].map(({ label, list }) => (
-            <div key={label}>
-              <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">{label}</h3>
-              <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                <table className="min-w-max text-xs">
-                  <thead>
-                    <tr className="bg-slate-100 text-slate-600">
-                      <th className="sticky left-0 z-20 bg-slate-100 px-2 py-2 text-left">Employee</th>
-                      {list.map(day => <DayHeader key={day.d} day={day} />)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {employees.map(e => (
-                      <tr key={e.id} className="border-t border-slate-100">
-                        <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-2 py-1 font-medium">
-                          {e.lastName}, {e.firstName}
-                        </td>
-                        {list.map(day => {
-                          const row = map.get(`${e.id}|${day.d}`);
-                          return (
-                            <td key={day.d} className={`px-1 py-1 text-center text-[10px] ${day.isWeekend ? "bg-amber-50" : ""}`}>
-                              {row ? <>{row.timeIn}<br />{row.timeOut}</> : ""}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ))}
+        <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-500">
+          View-only access. Ask an admin to record DTR.
         </div>
       )}
     </div>

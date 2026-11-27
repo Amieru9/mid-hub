@@ -6,17 +6,37 @@ import { ActionForm } from "@/components/ActionForm";
 import { Field } from "@/components/Field";
 import { createEmployee, deleteEmployee } from "@/app/actions/employees";
 
-export default async function EmployeesPage() {
+export default async function EmployeesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const user = await requirePermission(PERMISSIONS.EMPLOYEE_VIEW);
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim();
+  const where = q
+    ? {
+        OR: [
+          { idNumber:   { contains: q.toUpperCase() } },
+          { firstName:  { contains: q.toUpperCase() } },
+          { lastName:   { contains: q.toUpperCase() } },
+          { middleName: { contains: q.toUpperCase() } },
+        ],
+      }
+    : undefined;
   const [employees, shifts] = await Promise.all([
-    prisma.employee.findMany({ orderBy: [{ lastName: "asc" }, { firstName: "asc" }] }),
+    prisma.employee.findMany({ where, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] }),
     prisma.shift.findMany({ orderBy: { name: "asc" } }),
   ]);
   const canManage = can(user.permissions, PERMISSIONS.EMPLOYEE_MANAGE);
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Employees</h1>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+            <h1 className="text-2xl font-bold">Employees</h1>
+            <form className="flex items-end gap-2">
+                <input name="q" defaultValue={q} placeholder="Search ID, name…"
+                className="rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 w-64" />
+                <button className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white">Search</button>
+                {q && <Link href="/employees" className="text-sm text-slate-500 hover:underline">Clear</Link>}
+            </form>
+        </div>
 
       {canManage && (
         <section className="rounded-lg border border-slate-200 bg-white p-4">

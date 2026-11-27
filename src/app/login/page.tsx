@@ -2,8 +2,6 @@
 import { useActionState } from "react";
 import { loginAction } from "@/app/actions/auth";
 
-export const instant = false;
-
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState(loginAction, { error: "" });
   return (

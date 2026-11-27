@@ -81,30 +81,41 @@ export async function saveBatchAttendance(_p: State, fd: FormData): Promise<Stat
   try { user = await requirePermission(PERMISSIONS.ATTENDANCE_MANAGE); }
   catch { return { error: "Not allowed." }; }
 
-  const month = String(fd.get("month") ?? "");
+  const startStr = String(fd.get("startDate") ?? "");
+  const endStr = String(fd.get("endDate") ?? "");
   const status = String(fd.get("status") ?? "");
-  const scope = String(fd.get("scope") ?? "weekdays");
+  const scope = String(fd.get("scope") ?? "all");
   const employeeIds = fd.getAll("employeeIds").map(String);
+  const skipExisting = fd.get("skipExisting") === "on";
 
-  if (!month) return { error: "Pick a month." };
+  if (!startStr || !endStr) return { error: "Pick start and end dates." };
   if (!status) return { error: "Pick a status." };
   if (employeeIds.length === 0) return { error: "Select at least one employee." };
   if (status !== "__CLEAR__" && !STATUS_VALUES.includes(status as any))
     return { error: "Invalid status." };
 
-  const [y, m] = month.split("-").map(Number);
-  if (!y || !m) return { error: "Invalid month." };
-  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const start = parseDateOnly(startStr);
+  const end = parseDateOnly(endStr);
+  if (start > end) return { error: "Start date must be before end date." };
 
   const ops: Promise<unknown>[] = [];
-  for (let d = 1; d <= daysInMonth; d++) {
-    const date = new Date(Date.UTC(y, m - 1, d));
+  let touched = 0;
+
+  for (let t = start.getTime(); t <= end.getTime(); t += 86400000) {
+    const date = new Date(t);
     const dow = date.getUTCDay();
     const isWeekend = dow === 0 || dow === 6;
     if (scope === "weekdays" && isWeekend) continue;
     if (scope === "weekends" && !isWeekend) continue;
 
     for (const employeeId of employeeIds) {
+      if (skipExisting) {
+        const exists = await prisma.attendance.findUnique({
+          where: { employeeId_date: { employeeId, date } },
+        });
+        if (exists) continue;
+      }
+
       if (status === "__CLEAR__") {
         ops.push(prisma.attendance.deleteMany({ where: { employeeId, date } }));
       } else {
@@ -114,14 +125,16 @@ export async function saveBatchAttendance(_p: State, fd: FormData): Promise<Stat
           create: { employeeId, date, status, createdById: user.id },
         }));
       }
+      touched++;
     }
   }
+
   await Promise.all(ops);
   revalidatePath("/attendance");
   revalidatePath("/attendance/monthly");
   revalidatePath("/attendance/batch");
   revalidatePath("/dashboard");
-  return { error: "", ok: `Processed ${ops.length} record(s).` };
+  return { error: "", ok: `Applied ${touched} record(s).` };
 }
 
 export async function applyAutoRules(_p: State, fd: FormData): Promise<State> {
@@ -177,5 +190,5 @@ export async function applyAutoRules(_p: State, fd: FormData): Promise<State> {
   revalidatePath("/attendance");
   revalidatePath("/attendance/monthly");
   revalidatePath("/dashboard");
-  return { error: "", ok: `Auto-rules applied: ${absent} absent + ${late} late created.` };
+  return { error: "", ok: `Auto-rules: ${absent} absent + ${late} late created.` };
 }
