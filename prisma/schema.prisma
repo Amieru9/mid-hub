@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  permissions String   @default("[]")
+  isSystem    Boolean  @default(false)
+  users       User[]
+  createdAt   DateTime @default(now())
+}
+
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  passwordHash String
+  name         String
+  isActive     Boolean     @default(true)
+  roleId       String
+  role         Role        @relation(fields: [roleId], references: [id])
+  attendance   Attendance[]
+  dtrEntries   DtrEntry[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Employee {
+  id         String      @id @default(cuid())
+  idNumber   String      @unique
+  firstName  String
+  middleName String?
+  lastName   String
+  birthday   DateTime
+  isActive   Boolean     @default(true)
+  shiftId    String?
+  shift      Shift?      @relation(fields: [shiftId], references: [id])
+  dailyRate  Float?
+  taxExempt  Boolean     @default(false)
+  attendance Attendance[]
+  dtrEntries DtrEntry[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Shift {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  startTime String
+  endTime   String
+  isActive  Boolean    @default(true)
+  employees Employee[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Attendance {
+  id          String   @id @default(cuid())
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date        DateTime
+  status      String
+  note        String?
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@unique([employeeId, date])
+  @@index([date])
+  @@index([status])
+}
+
+model DtrEntry {
+  id          String   @id @default(cuid())
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date        DateTime
+  timeIn      String
+  timeOut     String
+  shiftStart  String
+  shiftEnd    String
+  note        String?
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([employeeId, date])
+  @@index([date])
+}
+
+model Settings {
+  id               String   @id @default("singleton")
+  baseTaxRate      Float    @default(3)
+  surchargeTaxRate Float    @default(2)
+  thresholdMode    String   @default("PER_EMPLOYEE")
+  thresholdValue   Float    @default(250000)
+  updatedAt        DateTime @updatedAt
+}
