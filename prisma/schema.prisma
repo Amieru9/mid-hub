@@ -7,58 +7,103 @@ datasource db {
   provider = "sqlite"
 }
 
+// ───────────────────────── Auth / roles ─────────────────────────
 model Role {
   id          String   @id @default(cuid())
   name        String   @unique
   description String?
   permissions String   @default("[]")
+  // NEW: how far this role can see. Works for custom roles too.
+  // GLOBAL | DIVISION | SECTION | SELF
+  scopeLevel  String   @default("SELF")
   isSystem    Boolean  @default(false)
   users       User[]
   createdAt   DateTime @default(now())
 }
 
 model User {
-  id           String      @id @default(cuid())
-  email        String      @unique
+  id           String       @id @default(cuid())
+  email        String       @unique
   passwordHash String
   name         String
   idNumber     String?
-  isActive     Boolean     @default(true)
+  isActive     Boolean      @default(true)
   roleId       String
-  role         Role        @relation(fields: [roleId], references: [id])
-  employeeId   String?     @unique
-  employee     Employee?   @relation(fields: [employeeId], references: [id])
+  role         Role         @relation(fields: [roleId], references: [id])
+  employeeId   String?      @unique
+  employee     Employee?    @relation(fields: [employeeId], references: [id])
   attendance   Attendance[]
   dtrEntries   DtrEntry[]
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  sectionId  String?          // which section this admin/user belongs to
-  section    Section?  @relation(fields: [sectionId], references: [id])
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  sectionId    String?                       // section admins
+  section      Section?     @relation(fields: [sectionId], references: [id])
+  divisionId   String?                       // NEW: division admins
+  division     Division?    @relation(fields: [divisionId], references: [id])
 }
 
+// ───────────────────────── Org structure ─────────────────────────
+model Division {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  code      String    @unique
+  sections  Section[]
+  users     User[]                            // NEW
+  typeOverrides EmploymentTypeOverride[]      // NEW
+  leavePolicies LeavePolicy[]                 // NEW
+  holidays      Holiday[]                     // NEW
+  createdAt DateTime  @default(now())
+}
+
+model Section {
+  id         String     @id @default(cuid())
+  name       String
+  code       String
+  divisionId String
+  division   Division   @relation(fields: [divisionId], references: [id])
+  employees  Employee[]
+  admins     User[]
+  holidays   Holiday[]                        // NEW
+  isActive   Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+
+  @@unique([divisionId, code])
+}
+
+// ───────────────────────── Employees ─────────────────────────
 model Employee {
-  id         String      @id @default(cuid())
-  idNumber   String      @unique
+  id         String   @id @default(cuid())
+  idNumber   String   @unique
   firstName  String
   middleName String?
   lastName   String
   birthday   DateTime
-  isActive   Boolean     @default(true)
+  hireDate   DateTime?                         // NEW: original hire date (anniversaries)
+  isActive   Boolean  @default(true)           // (duplicate removed)
+  inactiveReason String?                       // RESIGNED | TRANSFERRED | RETIRED | TERMINATED
+  inactiveDate   DateTime?
+  inactiveNote   String?
   shiftId    String?
-  shift      Shift?      @relation(fields: [shiftId], references: [id])
+  shift      Shift?   @relation(fields: [shiftId], references: [id])
   dailyRate  Float?
-  taxExempt  Boolean     @default(false)
-  user       User?
-  attendance Attendance[]
-  dtrEntries DtrEntry[]
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
-  isActive      Boolean   @default(true)
-  inactiveReason String?                    // "RESIGNED", "TRANSFERRED", "RETIRED", "TERMINATED"
-  inactiveDate   DateTime?                  // when they stopped being active
-  inactiveNote   String?                    // free-text
+  monthlyRate Float?                           // NEW: used when employment type pays FIXED_MONTHLY
+  taxExempt  Boolean  @default(false)
   sectionId  String?
-  section    Section?  @relation(fields: [sectionId], references: [id])
+  section    Section? @relation(fields: [sectionId], references: [id])
+
+  employmentTypeId String?                     // NEW
+  employmentType   EmploymentType? @relation(fields: [employmentTypeId], references: [id])
+
+  user          User?
+  attendance    Attendance[]
+  dtrEntries    DtrEntry[]
+  contracts     Contract[]
+  leaveLedger   LeaveLedger[]
+  leaveRequests LeaveRequest[]
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model Shift {
@@ -75,6 +120,7 @@ model Shift {
   updatedAt    DateTime   @updatedAt
 }
 
+// ───────────────────────── Attendance / DTR ─────────────────────────
 model AttendanceStatusConfig {
   id           String   @id @default(cuid())
   value        String   @unique
@@ -88,19 +134,22 @@ model AttendanceStatusConfig {
 }
 
 model Attendance {
-  id          String   @id @default(cuid())
-  employeeId  String
-  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  date        DateTime
-  status      String
-  note        String?
-  createdById String?
-  createdBy   User?    @relation(fields: [createdById], references: [id])
-  createdAt   DateTime @default(now())
+  id             String   @id @default(cuid())
+  employeeId     String
+  employee       Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date           DateTime
+  status         String
+  note           String?
+  leaveRequestId String?                       // NEW: lets a cancelled leave remove exactly its own rows
+  holidayId      String?                       // NEW
+  createdById    String?
+  createdBy      User?    @relation(fields: [createdById], references: [id])
+  createdAt      DateTime @default(now())
 
   @@unique([employeeId, date])
   @@index([date])
   @@index([status])
+  @@index([leaveRequestId])
 }
 
 model DtrEntry {
@@ -124,33 +173,189 @@ model DtrEntry {
   @@index([date])
 }
 
+// ───────────────────────── Settings ─────────────────────────
 model Settings {
   id               String   @id @default("singleton")
   baseTaxRate      Float    @default(3)
   surchargeTaxRate Float    @default(2)
   thresholdMode    String   @default("PER_EMPLOYEE")
   thresholdValue   Float    @default(250000)
+
+  // NEW — holiday pay (applies only to employment types with paysHoliday = true)
+  holidayPayRate         Float @default(1)   // × daily rate for an UNWORKED holiday ("flat rate")
+  holidayWorkedExtraRate Float @default(0)   // extra × daily rate when the employee WORKS the holiday (0 = no bonus)
+
+  // NEW — budget cap (government: exceeding budget = cut in pay)
+  capEnabled         Boolean @default(true)  // turn the cap off entirely
+  capDays            Float   @default(30)    // cap = dailyRate × capDays per month
+  capIncludesHoliday Boolean @default(true)  // true: holiday pay/bonus counts toward the cap
+
   updatedAt        DateTime @updatedAt
 }
 
-model Division {
-  id        String    @id @default(cuid())
-  name      String    @unique   // "MID"
-  code      String    @unique   // "MID"
-  sections  Section[]
-  createdAt DateTime  @default(now())
+// ───────────────────────── Employment types ─────────────────────────
+model EmploymentType {
+  id           String   @id @default(cuid())
+  code         String   @unique              // JOB_ORDER | REGULAR | CASUAL | COS (or custom)
+  name         String
+  hasDtr       Boolean  @default(true)       // COS = false
+  termMonths   Int?                          // JO/Casual = 6, null = open ended
+  renewable    Boolean  @default(false)
+  // DTR_DAILY     → paid from DTR/attendance (existing engine)
+  // FIXED_DAILY   → no DTR. dailyRate × fixedPayDays per month (COS default 30)
+  // FIXED_MONTHLY → no DTR. employee.monthlyRate per month
+  payBasis     String   @default("DTR_DAILY")
+  fixedPayDays Float?
+  paysHoliday  Boolean  @default(false)      // holiday pay applies to this type?
+  isActive     Boolean  @default(true)
+
+  employees    Employee[]
+  contracts    Contract[]
+  policies     LeavePolicy[]
+  overrides    EmploymentTypeOverride[]
 }
 
-model Section {
-  id         String     @id @default(cuid())
-  name       String                       // "Service Desk"
-  code       String                       // "MID-SD"
-  divisionId String
-  division   Division   @relation(fields: [divisionId], references: [id])
-  employees  Employee[]
-  admins     User[]                       // section admins
-  isActive   Boolean    @default(true)
-  createdAt  DateTime   @default(now())
+// Division admin (or higher) customises a type for one division
+model EmploymentTypeOverride {
+  id               String   @id @default(cuid())
+  employmentTypeId String
+  divisionId       String
+  payBasis         String?
+  fixedPayDays     Float?
+  termMonths       Int?
+  hasDtr           Boolean?
+  paysHoliday      Boolean?
 
-  @@unique([divisionId, code])
+  employmentType   EmploymentType @relation(fields: [employmentTypeId], references: [id])
+  division         Division       @relation(fields: [divisionId], references: [id])
+
+  @@unique([employmentTypeId, divisionId])
+}
+
+model Contract {
+  id               String    @id @default(cuid())
+  employeeId       String
+  employee         Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employmentTypeId String
+  employmentType   EmploymentType @relation(fields: [employmentTypeId], references: [id])
+  startDate        DateTime
+  endDate          DateTime?
+  status           String    @default("ACTIVE")  // ACTIVE | EXPIRED | RENEWED | TERMINATED
+  renewedFromId    String?
+  note             String?
+  createdById      String?
+  createdAt        DateTime  @default(now())
+
+  @@index([employeeId, status])
+  @@index([endDate])
+}
+
+// ───────────────────────── Leave ─────────────────────────
+model LeaveType {
+  id                 String  @id @default(cuid())
+  code               String  @unique
+  name               String
+  isPaid             Boolean @default(true)
+  deductsCredit      Boolean @default(true)
+  allowHalfDay       Boolean @default(true)
+  requiresAttachment Boolean @default(false)
+  attendanceStatus   String  @default("LEAVE") // status written to Attendance on approval (LEAVE | LWOP | WELLNESS_LEAVE ...)
+  color              String?
+  sortOrder          Int     @default(0)
+  isActive           Boolean @default(true)
+
+  policies           LeavePolicy[]
+  requests           LeaveRequest[]
+  ledger             LeaveLedger[]
+}
+
+// divisionId null = global (SUPERADMIN). With divisionId = override for that division.
+// NULLs are distinct in SQLite, so global duplicates are prevented in code, not here.
+model LeavePolicy {
+  id               String   @id @default(cuid())
+  leaveTypeId      String
+  leaveType        LeaveType      @relation(fields: [leaveTypeId], references: [id])
+  employmentTypeId String
+  employmentType   EmploymentType @relation(fields: [employmentTypeId], references: [id])
+  divisionId       String?
+  division         Division?      @relation(fields: [divisionId], references: [id])
+  daysPerYear      Float
+  accrual          String   @default("ANNUAL")   // ANNUAL | MONTHLY
+  prorate          Boolean  @default(false)
+  carryOver        Boolean  @default(false)
+  carryOverMax     Float?
+  minServiceMonths Int      @default(0)
+
+  @@unique([leaveTypeId, employmentTypeId, divisionId])
+}
+
+model LeaveLedger {
+  id          String    @id @default(cuid())
+  employeeId  String
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveTypeId String
+  leaveType   LeaveType @relation(fields: [leaveTypeId], references: [id])
+  year        Int
+  kind        String    // GRANT | CARRY_OVER | USED | REFUND | ADJUST | EXPIRE
+  periodKey   String    // "2026" | "2026-03" | requestId
+  days        Float
+  requestId   String?
+  note        String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  @@unique([employeeId, leaveTypeId, kind, periodKey])
+  @@index([employeeId, leaveTypeId, year])
+}
+
+model LeaveRequest {
+  id            String    @id @default(cuid())
+  employeeId    String
+  employee      Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveTypeId   String
+  leaveType     LeaveType @relation(fields: [leaveTypeId], references: [id])
+  startDate     DateTime
+  endDate       DateTime
+  halfDay       String?                          // AM | PM (single-day only)
+  days          Float
+  reason        String?
+  attachmentUrl String?
+  status        String    @default("PENDING")    // PENDING | APPROVED | REJECTED | CANCELLED
+  reviewedById  String?
+  reviewedAt    DateTime?
+  reviewNote    String?
+  createdAt     DateTime  @default(now())
+
+  @@index([employeeId, status])
+  @@index([startDate, endDate])
+}
+
+// ───────────────────────── Holidays ─────────────────────────
+model Holiday {
+  id              String    @id @default(cuid())
+  date            DateTime                        // UTC midnight
+  name            String
+  type            String    @default("REGULAR")   // REGULAR | SPECIAL_NON_WORKING | SPECIAL_WORKING | LOCAL
+  divisionId      String?
+  division        Division? @relation(fields: [divisionId], references: [id])
+  sectionId       String?
+  section         Section?  @relation(fields: [sectionId], references: [id])
+  workedExtraRate Float?                          // optional override of Settings.holidayWorkedExtraRate
+  isActive        Boolean   @default(true)
+
+  @@index([date])
+}
+
+// ───────────────────────── Audit ─────────────────────────
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  meta      String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
 }

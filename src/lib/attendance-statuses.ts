@@ -11,6 +11,9 @@
   { value: "HALFDAY",          label: "Halfday",          short: "HD",  badge: "bg-cyan-100 text-cyan-800",      autoDtrHours: 4 },
   { value: "EARLY_OUT",        label: "Early Out",        short: "EO",  badge: "bg-pink-100 text-pink-800",      autoDtrHours: null },
   { value: "SUSPENDED",        label: "Suspended",        short: "SUS", badge: "bg-gray-200 text-gray-800",      autoDtrHours: null },
+  // NEW — written by the leave module on approval (paid vs unpaid)
+  { value: "LEAVE",            label: "Paid Leave",       short: "LV",  badge: "bg-emerald-100 text-emerald-800", autoDtrHours: 8 },
+  { value: "LWOP",             label: "Leave Without Pay", short: "LWP", badge: "bg-slate-200 text-slate-700",    autoDtrHours: null },
 ] as const;
 
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number]["value"];
