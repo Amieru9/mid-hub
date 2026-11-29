@@ -7,15 +7,36 @@ import { revalidatePath } from "next/cache";
 
 type State = { error: string };
 
+function readForm(fd: FormData) {
+  const isFlexible = fd.get("isFlexible") === "on";
+  return {
+    name: String(fd.get("name") ?? "").trim(),
+    startTime: String(fd.get("startTime") ?? ""),
+    endTime: String(fd.get("endTime") ?? ""),
+    isFlexible,
+    flexInStart: isFlexible ? String(fd.get("flexInStart") ?? "") || null : null,
+    flexInEnd:   isFlexible ? String(fd.get("flexInEnd")   ?? "") || null : null,
+  };
+}
+
+function validate(v: ReturnType<typeof readForm>): string | null {
+  if (!v.name) return "Name required.";
+  if (!isHHmm(v.startTime) || !isHHmm(v.endTime)) return "Invalid shift time.";
+  if (v.startTime >= v.endTime) return "Start must be before end.";
+  if (v.isFlexible) {
+    if (!v.flexInStart || !v.flexInEnd) return "Flexible shifts need flex-in start & end.";
+    if (!isHHmm(v.flexInStart) || !isHHmm(v.flexInEnd)) return "Invalid flex window time.";
+    if (v.flexInStart > v.flexInEnd) return "Flex-in start must be before flex-in end.";
+  }
+  return null;
+}
+
 export async function createShift(_p: State, fd: FormData): Promise<State> {
   try { await requirePermission(PERMISSIONS.SHIFT_MANAGE); } catch { return { error: "Not allowed." }; }
-  const name = String(fd.get("name") ?? "").trim();
-  const start = String(fd.get("startTime") ?? "");
-  const end = String(fd.get("endTime") ?? "");
-  if (!name) return { error: "Name required." };
-  if (!isHHmm(start) || !isHHmm(end)) return { error: "Invalid time." };
-  if (start >= end) return { error: "Start must be earlier than end." };
-  try { await prisma.shift.create({ data: { name, startTime: start, endTime: end } }); }
+  const v = readForm(fd);
+  const err = validate(v);
+  if (err) return { error: err };
+  try { await prisma.shift.create({ data: v }); }
   catch (e: any) { return { error: e?.code === "P2002" ? "Shift name already exists." : "Could not create." }; }
   revalidatePath("/shifts");
   return { error: "" };
@@ -24,11 +45,11 @@ export async function createShift(_p: State, fd: FormData): Promise<State> {
 export async function updateShift(_p: State, fd: FormData): Promise<State> {
   try { await requirePermission(PERMISSIONS.SHIFT_MANAGE); } catch { return { error: "Not allowed." }; }
   const id = String(fd.get("id") ?? "");
-  const name = String(fd.get("name") ?? "").trim();
-  const start = String(fd.get("startTime") ?? "");
-  const end = String(fd.get("endTime") ?? "");
-  if (!id || !name || !isHHmm(start) || !isHHmm(end) || start >= end) return { error: "Invalid input." };
-  await prisma.shift.update({ where: { id }, data: { name, startTime: start, endTime: end } });
+  const v = readForm(fd);
+  const err = validate(v);
+  if (!id || err) return { error: err ?? "Invalid input." };
+  try { await prisma.shift.update({ where: { id }, data: v }); }
+  catch { return { error: "Could not update." }; }
   revalidatePath("/shifts");
   return { error: "" };
 }

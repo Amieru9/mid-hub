@@ -1,46 +1,63 @@
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import { PERMISSIONS } from "@/lib/permissions";
-import { computePayroll, r2 } from "@/lib/payroll";
+import { computePayroll, synthesizeDtrEntries } from "@/lib/payroll";
 import { getSettings } from "@/lib/settings";
+import { visibleEmployeeIds } from "@/lib/scope";
 import { peso, formatHours } from "@/lib/time-utils";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ employeeId?: string; month?: string }> }) {
-  await requirePermission(PERMISSIONS.PAYROLL_VIEW);
+export default async function PayrollPage({
+  searchParams,
+}: { searchParams: Promise<{ employeeId?: string; month?: string }> }) {
+  const me = await requirePermission(PERMISSIONS.PAYROLL_VIEW);
   const sp = await searchParams;
   const month = sp.month ?? new Date().toISOString().slice(0, 7);
-  const employees = await prisma.employee.findMany({ orderBy: [{ lastName: "asc" }], include: { shift: true } });
-  const selected = employees.find(e => e.id === sp.employeeId) ?? employees[0];
+
+  const visible = visibleEmployeeIds(me);
+  const allEmployees = await prisma.employee.findMany({
+    orderBy: [{ lastName: "asc" }],
+    include: { shift: true },
+  });
+  const employees = visible === null
+    ? allEmployees
+    : allEmployees.filter(e => visible.includes(e.id));
+
+  let selected = employees.find(e => e.id === sp.employeeId) ?? employees[0] ?? null;
+  if (visible !== null && employees.length === 0) selected = null;
+
   const settings = await getSettings();
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Payroll</h1>
 
-      <form className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
-        <label className="text-xs font-medium text-slate-600">Employee
-          <select name="employeeId" defaultValue={selected?.id ?? ""}
-            className="mt-1 block rounded border border-slate-300 px-3 py-2 text-sm text-slate-900">
-            {employees.map(e => <option key={e.id} value={e.id}>{e.lastName}, {e.firstName} ({e.idNumber})</option>)}
-          </select>
-        </label>
-        <label className="text-xs font-medium text-slate-600">Month
-          <input type="month" name="month" defaultValue={month}
-            className="mt-1 block rounded border border-slate-300 px-3 py-2 text-sm text-slate-900" />
-        </label>
-        <button className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white">Compute</button>
-      </form>
-
-      {!selected && <p className="text-slate-500">No employees yet.</p>}
-      {selected && (
-        <PayrollBreakdown
-          employee={selected}
-          month={month}
-          settings={settings}
-        />
+      {visible !== null && employees.length === 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+          Your account isn&apos;t linked to an employee record yet. Ask a SUPERADMIN to link your account.
+        </div>
       )}
+
+      {employees.length > 0 && (
+        <form className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
+          {employees.length > 1 && (
+            <label className="text-xs font-medium text-slate-600">Employee
+              <select name="employeeId" defaultValue={selected?.id ?? ""}
+                className="mt-1 block rounded border border-slate-300 px-3 py-2 text-sm text-slate-900">
+                {employees.map(e => <option key={e.id} value={e.id}>{e.lastName}, {e.firstName} ({e.idNumber})</option>)}
+              </select>
+            </label>
+          )}
+          <label className="text-xs font-medium text-slate-600">Month
+            <input type="month" name="month" defaultValue={month}
+              className="mt-1 block rounded border border-slate-300 px-3 py-2 text-sm text-slate-900" />
+          </label>
+          <button className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white">Compute</button>
+        </form>
+      )}
+
+      {selected && <PayrollBreakdown employee={selected} month={month} settings={settings} />}
     </div>
   );
 }
@@ -63,29 +80,25 @@ async function PayrollBreakdown({
   const monthStart = new Date(Date.UTC(y, m - 1, 1));
   const monthEnd = new Date(Date.UTC(y, m, 0));
   const yearStart = new Date(Date.UTC(y, 0, 1));
-  const priorEnd = new Date(Date.UTC(y, m - 1, 0)); // day before month start
+  const priorEnd = new Date(Date.UTC(y, m - 1, 0));
 
-  const [monthEntries, priorYtdEntries] = await Promise.all([
-    prisma.dtrEntry.findMany({
-      where: { employeeId: employee.id, date: { gte: monthStart, lte: monthEnd } },
-      orderBy: { date: "asc" },
-    }),
+  const [monthEntries, priorDtrRaw] = await Promise.all([
+    synthesizeDtrEntries(employee.id, monthStart, monthEnd,
+      employee.shift?.startTime ?? "07:00", employee.shift?.endTime ?? "16:00"),
     prisma.dtrEntry.findMany({
       where: { employeeId: employee.id, date: { gte: yearStart, lte: priorEnd } },
       orderBy: { date: "asc" },
     }),
   ]);
 
-  const toInput = (e: { date: Date; timeIn: string; timeOut: string; shiftStart: string; shiftEnd: string }) => ({
-    date: e.date, timeIn: e.timeIn, timeOut: e.timeOut, shiftStart: e.shiftStart, shiftEnd: e.shiftEnd,
-  });
-
   const p = computePayroll(
-    monthEntries.map(toInput),
-    priorYtdEntries.map(toInput),
-    employee.dailyRate,
-    employee.taxExempt,
-    settings,
+    monthEntries,
+    priorDtrRaw.map(e => ({
+      date: e.date, timeIn: e.timeIn, timeOut: e.timeOut,
+      shiftStart: e.shiftStart, shiftEnd: e.shiftEnd,
+      isFlexible: e.isFlexible, flexInEnd: e.flexInEnd,
+    })),
+    employee.dailyRate, employee.taxExempt, settings,
   );
 
   return (
@@ -99,42 +112,35 @@ async function PayrollBreakdown({
           <Item label="Shift" value={employee.shift ? `${employee.shift.startTime}–${employee.shift.endTime}` : "—"} />
           <Item label="Monthly cap (×30)" value={peso(p.monthlyCap)} />
           <Item label="Tax status" value={employee.taxExempt ? "Exempt" : "Non-exempt"} />
-
           <Item label="Regular pay" value={peso(p.totalRegularPay)} />
           <Item label="OT pay" value={peso(p.totalOtPay)} />
           <Item label="Gross (this month)" value={peso(p.grossPay)} highlight />
           <Item label="Late deductions" value={peso(p.totalLateDeductions)} muted />
-
           <Item label="Late minutes" value={formatHours(p.totalLateMinutes)} />
           <Item label="Undertime min" value={formatHours(p.totalUndertimeMinutes)} />
           <Item label="OT minutes" value={formatHours(p.totalOtMinutes)} />
           <Item label="Headroom left" value={peso(p.headroomRemaining)} />
-
           <Item label="YTD before month" value={peso(p.ytdGrossBefore)} />
           <Item label="YTD after month" value={peso(p.ytdGrossAfter)} />
           <Item label="Yearly threshold" value={peso(p.threshold)} />
           <Item label="Threshold mode" value={p.thresholdMode === "PER_EMPLOYEE" ? "Per-employee (×12)" : "Global fixed"} />
-
           <Item label="Base tax rate" value={`${p.baseTaxRate.toFixed(2)}%`} />
           <Item label="Surcharge applied" value={p.surchargeApplied ? `+${p.surchargeTaxRate.toFixed(2)}%` : "No"} />
           <Item label="Effective tax rate" value={`${p.effectiveTaxRate.toFixed(2)}%`} highlight />
           <Item label="Tax amount" value={peso(p.taxAmount)} muted />
-
           <Item label="Payable gross" value={peso(p.payableGross)} highlight />
           <Item label="Net pay" value={peso(p.netPay)} highlight />
         </dl>
 
         {p.capped && (
           <div className="mt-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            <strong>Cap reached.</strong> Gross ({peso(p.grossPay)}) exceeds monthly rate ({peso(p.monthlyCap)}). <strong>{peso(p.excessPay)}</strong> will <em>not</em> be paid.
+            <strong>Cap reached.</strong> Gross ({peso(p.grossPay)}) exceeds monthly rate ({peso(p.monthlyCap)}).{" "}
+            <strong>{peso(p.excessPay)}</strong> will <em>not</em> be paid.
           </div>
-        )}
-        {!p.capped && p.headroomRemaining > 0 && (
-          <p className="mt-3 text-sm text-slate-600">Can still earn up to <strong>{peso(p.headroomRemaining)}</strong> this month.</p>
         )}
         {p.surchargeApplied && (
           <div className="mt-3 rounded border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800">
-            <strong>Surcharge applied.</strong> YTD income ({peso(p.ytdGrossAfter)}) exceeds yearly threshold ({peso(p.threshold)}). An extra <strong>{p.surchargeTaxRate.toFixed(2)}%</strong> is added to the tax rate.
+            <strong>Surcharge applied.</strong> Extra {p.surchargeTaxRate.toFixed(2)}% added.
           </div>
         )}
       </section>
@@ -184,7 +190,9 @@ function Item({ label, value, highlight, muted }: {
   return (
     <div>
       <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className={`text-sm font-medium ${highlight ? "text-slate-900" : muted ? "text-red-600" : "text-slate-700"}`}>{value}</dd>
+      <dd className={`text-sm font-medium ${highlight ? "text-slate-900" : muted ? "text-red-600" : "text-slate-700"}`}>
+        {value}
+      </dd>
     </div>
   );
 }

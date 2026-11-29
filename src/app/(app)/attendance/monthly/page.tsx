@@ -1,3 +1,4 @@
+import { visibleEmployeeIds } from "@/lib/scope";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, can } from "@/lib/rbac";
@@ -21,10 +22,14 @@ export default async function MonthlyPage({
   const end = new Date(Date.UTC(y, m - 1, daysInMonth));
   const canManage = can(user.permissions, PERMISSIONS.ATTENDANCE_MANAGE);
 
-  const [employees, records] = await Promise.all([
+  const visible = visibleEmployeeIds(user);
+  const [allEmployees, records] = await Promise.all([
     prisma.employee.findMany({ where: { isActive: true }, orderBy: [{ lastName: "asc" }] }),
     prisma.attendance.findMany({ where: { date: { gte: start, lte: end } } }),
   ]);
+  const employees = visible === null
+    ? allEmployees
+    : allEmployees.filter(e => visible.includes(e.id));
   const map = new Map(records.map(r => [`${r.employeeId}|${r.date.getUTCDate()}`, r.status]));
 
   const allDays = Array.from({ length: daysInMonth }, (_, i) => {

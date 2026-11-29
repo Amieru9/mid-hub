@@ -29,6 +29,9 @@ export type ShiftMinAggregateOutputType = {
   name: string | null
   startTime: string | null
   endTime: string | null
+  isFlexible: boolean | null
+  flexInStart: string | null
+  flexInEnd: string | null
   isActive: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -39,6 +42,9 @@ export type ShiftMaxAggregateOutputType = {
   name: string | null
   startTime: string | null
   endTime: string | null
+  isFlexible: boolean | null
+  flexInStart: string | null
+  flexInEnd: string | null
   isActive: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -49,6 +55,9 @@ export type ShiftCountAggregateOutputType = {
   name: number
   startTime: number
   endTime: number
+  isFlexible: number
+  flexInStart: number
+  flexInEnd: number
   isActive: number
   createdAt: number
   updatedAt: number
@@ -61,6 +70,9 @@ export type ShiftMinAggregateInputType = {
   name?: true
   startTime?: true
   endTime?: true
+  isFlexible?: true
+  flexInStart?: true
+  flexInEnd?: true
   isActive?: true
   createdAt?: true
   updatedAt?: true
@@ -71,6 +83,9 @@ export type ShiftMaxAggregateInputType = {
   name?: true
   startTime?: true
   endTime?: true
+  isFlexible?: true
+  flexInStart?: true
+  flexInEnd?: true
   isActive?: true
   createdAt?: true
   updatedAt?: true
@@ -81,6 +96,9 @@ export type ShiftCountAggregateInputType = {
   name?: true
   startTime?: true
   endTime?: true
+  isFlexible?: true
+  flexInStart?: true
+  flexInEnd?: true
   isActive?: true
   createdAt?: true
   updatedAt?: true
@@ -164,6 +182,9 @@ export type ShiftGroupByOutputType = {
   name: string
   startTime: string
   endTime: string
+  isFlexible: boolean
+  flexInStart: string | null
+  flexInEnd: string | null
   isActive: boolean
   createdAt: Date
   updatedAt: Date
@@ -195,6 +216,9 @@ export type ShiftWhereInput = {
   name?: Prisma.StringFilter<"Shift"> | string
   startTime?: Prisma.StringFilter<"Shift"> | string
   endTime?: Prisma.StringFilter<"Shift"> | string
+  isFlexible?: Prisma.BoolFilter<"Shift"> | boolean
+  flexInStart?: Prisma.StringNullableFilter<"Shift"> | string | null
+  flexInEnd?: Prisma.StringNullableFilter<"Shift"> | string | null
   isActive?: Prisma.BoolFilter<"Shift"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Shift"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Shift"> | Date | string
@@ -206,6 +230,9 @@ export type ShiftOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   startTime?: Prisma.SortOrder
   endTime?: Prisma.SortOrder
+  isFlexible?: Prisma.SortOrder
+  flexInStart?: Prisma.SortOrderInput | Prisma.SortOrder
+  flexInEnd?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -220,6 +247,9 @@ export type ShiftWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.ShiftWhereInput | Prisma.ShiftWhereInput[]
   startTime?: Prisma.StringFilter<"Shift"> | string
   endTime?: Prisma.StringFilter<"Shift"> | string
+  isFlexible?: Prisma.BoolFilter<"Shift"> | boolean
+  flexInStart?: Prisma.StringNullableFilter<"Shift"> | string | null
+  flexInEnd?: Prisma.StringNullableFilter<"Shift"> | string | null
   isActive?: Prisma.BoolFilter<"Shift"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Shift"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Shift"> | Date | string
@@ -231,6 +261,9 @@ export type ShiftOrderByWithAggregationInput = {
   name?: Prisma.SortOrder
   startTime?: Prisma.SortOrder
   endTime?: Prisma.SortOrder
+  isFlexible?: Prisma.SortOrder
+  flexInStart?: Prisma.SortOrderInput | Prisma.SortOrder
+  flexInEnd?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -247,6 +280,9 @@ export type ShiftScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"Shift"> | string
   startTime?: Prisma.StringWithAggregatesFilter<"Shift"> | string
   endTime?: Prisma.StringWithAggregatesFilter<"Shift"> | string
+  isFlexible?: Prisma.BoolWithAggregatesFilter<"Shift"> | boolean
+  flexInStart?: Prisma.StringNullableWithAggregatesFilter<"Shift"> | string | null
+  flexInEnd?: Prisma.StringNullableWithAggregatesFilter<"Shift"> | string | null
   isActive?: Prisma.BoolWithAggregatesFilter<"Shift"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Shift"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Shift"> | Date | string
@@ -257,6 +293,9 @@ export type ShiftCreateInput = {
   name: string
   startTime: string
   endTime: string
+  isFlexible?: boolean
+  flexInStart?: string | null
+  flexInEnd?: string | null
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -268,6 +307,9 @@ export type ShiftUncheckedCreateInput = {
   name: string
   startTime: string
   endTime: string
+  isFlexible?: boolean
+  flexInStart?: string | null
+  flexInEnd?: string | null
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -279,6 +321,9 @@ export type ShiftUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   startTime?: Prisma.StringFieldUpdateOperationsInput | string
   endTime?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInStart?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -290,6 +335,9 @@ export type ShiftUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   startTime?: Prisma.StringFieldUpdateOperationsInput | string
   endTime?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInStart?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -301,6 +349,9 @@ export type ShiftCreateManyInput = {
   name: string
   startTime: string
   endTime: string
+  isFlexible?: boolean
+  flexInStart?: string | null
+  flexInEnd?: string | null
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -311,6 +362,9 @@ export type ShiftUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   startTime?: Prisma.StringFieldUpdateOperationsInput | string
   endTime?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInStart?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -321,6 +375,9 @@ export type ShiftUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   startTime?: Prisma.StringFieldUpdateOperationsInput | string
   endTime?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInStart?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -336,6 +393,9 @@ export type ShiftCountOrderByAggregateInput = {
   name?: Prisma.SortOrder
   startTime?: Prisma.SortOrder
   endTime?: Prisma.SortOrder
+  isFlexible?: Prisma.SortOrder
+  flexInStart?: Prisma.SortOrder
+  flexInEnd?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -346,6 +406,9 @@ export type ShiftMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   startTime?: Prisma.SortOrder
   endTime?: Prisma.SortOrder
+  isFlexible?: Prisma.SortOrder
+  flexInStart?: Prisma.SortOrder
+  flexInEnd?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -356,6 +419,9 @@ export type ShiftMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   startTime?: Prisma.SortOrder
   endTime?: Prisma.SortOrder
+  isFlexible?: Prisma.SortOrder
+  flexInStart?: Prisma.SortOrder
+  flexInEnd?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -382,6 +448,9 @@ export type ShiftCreateWithoutEmployeesInput = {
   name: string
   startTime: string
   endTime: string
+  isFlexible?: boolean
+  flexInStart?: string | null
+  flexInEnd?: string | null
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -392,6 +461,9 @@ export type ShiftUncheckedCreateWithoutEmployeesInput = {
   name: string
   startTime: string
   endTime: string
+  isFlexible?: boolean
+  flexInStart?: string | null
+  flexInEnd?: string | null
   isActive?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -418,6 +490,9 @@ export type ShiftUpdateWithoutEmployeesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   startTime?: Prisma.StringFieldUpdateOperationsInput | string
   endTime?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInStart?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -428,6 +503,9 @@ export type ShiftUncheckedUpdateWithoutEmployeesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   startTime?: Prisma.StringFieldUpdateOperationsInput | string
   endTime?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInStart?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -469,6 +547,9 @@ export type ShiftSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   name?: boolean
   startTime?: boolean
   endTime?: boolean
+  isFlexible?: boolean
+  flexInStart?: boolean
+  flexInEnd?: boolean
   isActive?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -481,6 +562,9 @@ export type ShiftSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   name?: boolean
   startTime?: boolean
   endTime?: boolean
+  isFlexible?: boolean
+  flexInStart?: boolean
+  flexInEnd?: boolean
   isActive?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -491,6 +575,9 @@ export type ShiftSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   name?: boolean
   startTime?: boolean
   endTime?: boolean
+  isFlexible?: boolean
+  flexInStart?: boolean
+  flexInEnd?: boolean
   isActive?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -501,12 +588,15 @@ export type ShiftSelectScalar = {
   name?: boolean
   startTime?: boolean
   endTime?: boolean
+  isFlexible?: boolean
+  flexInStart?: boolean
+  flexInEnd?: boolean
   isActive?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ShiftOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "startTime" | "endTime" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["shift"]>
+export type ShiftOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "startTime" | "endTime" | "isFlexible" | "flexInStart" | "flexInEnd" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["shift"]>
 export type ShiftInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   employees?: boolean | Prisma.Shift$employeesArgs<ExtArgs>
   _count?: boolean | Prisma.ShiftCountOutputTypeDefaultArgs<ExtArgs>
@@ -524,6 +614,9 @@ export type $ShiftPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     name: string
     startTime: string
     endTime: string
+    isFlexible: boolean
+    flexInStart: string | null
+    flexInEnd: string | null
     isActive: boolean
     createdAt: Date
     updatedAt: Date
@@ -955,6 +1048,9 @@ export interface ShiftFieldRefs {
   readonly name: Prisma.FieldRef<"Shift", 'String'>
   readonly startTime: Prisma.FieldRef<"Shift", 'String'>
   readonly endTime: Prisma.FieldRef<"Shift", 'String'>
+  readonly isFlexible: Prisma.FieldRef<"Shift", 'Boolean'>
+  readonly flexInStart: Prisma.FieldRef<"Shift", 'String'>
+  readonly flexInEnd: Prisma.FieldRef<"Shift", 'String'>
   readonly isActive: Prisma.FieldRef<"Shift", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Shift", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Shift", 'DateTime'>

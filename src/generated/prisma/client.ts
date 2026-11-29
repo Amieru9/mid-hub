@@ -62,6 +62,11 @@ export type Employee = Prisma.EmployeeModel
  */
 export type Shift = Prisma.ShiftModel
 /**
+ * Model AttendanceStatusConfig
+ * 
+ */
+export type AttendanceStatusConfig = Prisma.AttendanceStatusConfigModel
+/**
  * Model Attendance
  * 
  */

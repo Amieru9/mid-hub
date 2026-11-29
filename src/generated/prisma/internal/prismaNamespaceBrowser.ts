@@ -55,6 +55,7 @@ export const ModelName = {
   User: 'User',
   Employee: 'Employee',
   Shift: 'Shift',
+  AttendanceStatusConfig: 'AttendanceStatusConfig',
   Attendance: 'Attendance',
   DtrEntry: 'DtrEntry',
   Settings: 'Settings'
@@ -90,8 +91,10 @@ export const UserScalarFieldEnum = {
   email: 'email',
   passwordHash: 'passwordHash',
   name: 'name',
+  idNumber: 'idNumber',
   isActive: 'isActive',
   roleId: 'roleId',
+  employeeId: 'employeeId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -122,12 +125,30 @@ export const ShiftScalarFieldEnum = {
   name: 'name',
   startTime: 'startTime',
   endTime: 'endTime',
+  isFlexible: 'isFlexible',
+  flexInStart: 'flexInStart',
+  flexInEnd: 'flexInEnd',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type ShiftScalarFieldEnum = (typeof ShiftScalarFieldEnum)[keyof typeof ShiftScalarFieldEnum]
+
+
+export const AttendanceStatusConfigScalarFieldEnum = {
+  id: 'id',
+  value: 'value',
+  label: 'label',
+  short: 'short',
+  badge: 'badge',
+  autoDtrHours: 'autoDtrHours',
+  isSystem: 'isSystem',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AttendanceStatusConfigScalarFieldEnum = (typeof AttendanceStatusConfigScalarFieldEnum)[keyof typeof AttendanceStatusConfigScalarFieldEnum]
 
 
 export const AttendanceScalarFieldEnum = {
@@ -151,6 +172,8 @@ export const DtrEntryScalarFieldEnum = {
   timeOut: 'timeOut',
   shiftStart: 'shiftStart',
   shiftEnd: 'shiftEnd',
+  isFlexible: 'isFlexible',
+  flexInEnd: 'flexInEnd',
   note: 'note',
   createdById: 'createdById',
   createdAt: 'createdAt',

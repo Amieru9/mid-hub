@@ -1,16 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { requirePermission, can } from "@/lib/rbac";
 import { PERMISSIONS } from "@/lib/permissions";
-import { ActionForm } from "@/components/ActionForm";
-import { Field } from "@/components/Field";
-import { createShift, deleteShift } from "@/app/actions/shifts";
-import { ShiftEditRow } from "./ShiftEditRow";
+import { deleteShift } from "@/app/actions/shifts";
+import { ShiftForm } from "./ShiftForm";
 
 export default async function ShiftsPage() {
   const user = await requirePermission(PERMISSIONS.SHIFT_VIEW);
   const canManage = can(user.permissions, PERMISSIONS.SHIFT_MANAGE);
   const shifts = await prisma.shift.findMany({
-    include: { _count: { select: { employees: true } } }, orderBy: { name: "asc" },
+    include: { _count: { select: { employees: true } } },
+    orderBy: { name: "asc" },
   });
 
   return (
@@ -20,21 +19,27 @@ export default async function ShiftsPage() {
       {canManage && (
         <section className="rounded-lg border border-slate-200 bg-white p-4">
           <h2 className="mb-3 text-sm font-semibold text-slate-700">Create shift</h2>
-          <ActionForm action={createShift} submitLabel="Create shift" className="grid grid-cols-1 gap-3 md:grid-cols-4">
-            <Field label="Name" name="name" required placeholder="3rd Shift" />
-            <Field label="Start time" name="startTime" type="time" required defaultValue="08:00" />
-            <Field label="End time" name="endTime" type="time" required defaultValue="17:00" />
-          </ActionForm>
+          <ShiftForm />
         </section>
       )}
 
-      <div className="space-y-2">
+      <div className="space-y-3">
         {shifts.map(s => (
           <section key={s.id} className="rounded-lg border border-slate-200 bg-white p-3">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-sm font-medium text-slate-700">
-                {s.name} · {s.startTime}–{s.endTime} · {s._count.employees} employee(s)
-              </p>
+              <div>
+                <p className="text-sm font-semibold text-slate-800">
+                  {s.name}
+                  {s.isFlexible && (
+                    <span className="ml-2 rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-700">flexible</span>
+                  )}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {s.startTime}–{s.endTime}
+                  {s.isFlexible && s.flexInStart && s.flexInEnd && ` (arrive ${s.flexInStart}–${s.flexInEnd})`}
+                  {" · "}{s._count.employees} employee(s)
+                </p>
+              </div>
               {canManage && s._count.employees === 0 && (
                 <form action={deleteShift}>
                   <input type="hidden" name="id" value={s.id} />
@@ -43,7 +48,14 @@ export default async function ShiftsPage() {
               )}
             </div>
             {canManage && (
-              <ShiftEditRow shift={{ id: s.id, name: s.name, startTime: s.startTime, endTime: s.endTime }} />
+              <ShiftForm
+                shift={{
+                  id: s.id, name: s.name, startTime: s.startTime, endTime: s.endTime,
+                  isFlexible: s.isFlexible,
+                  flexInStart: s.flexInStart ?? null,
+                  flexInEnd: s.flexInEnd ?? null,
+                }}
+              />
             )}
           </section>
         ))}

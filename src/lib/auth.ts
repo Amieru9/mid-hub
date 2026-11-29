@@ -42,6 +42,7 @@ export async function getSessionUser() {
       name: user.name,
       roleName: user.role.name,
       roleId: user.roleId,
+      employeeId: user.employeeId,
       permissions: JSON.parse(user.role.permissions) as string[],
     };
   } catch {

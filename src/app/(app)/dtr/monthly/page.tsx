@@ -1,3 +1,4 @@
+import { visibleEmployeeIds } from "@/lib/scope";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, can } from "@/lib/rbac";
@@ -17,10 +18,14 @@ export default async function DtrMonthlyPage({
   const end = new Date(Date.UTC(y, m - 1, daysInMonth));
   const canManage = can(user.permissions, PERMISSIONS.DTR_MANAGE);
 
-  const [employees, entries] = await Promise.all([
+  const visible = visibleEmployeeIds(user);
+  const [allEmployees, entries] = await Promise.all([
     prisma.employee.findMany({ where: { isActive: true }, include: { shift: true }, orderBy: [{ lastName: "asc" }] }),
     prisma.dtrEntry.findMany({ where: { date: { gte: start, lte: end } } }),
   ]);
+  const employees = visible === null
+    ? allEmployees
+    : allEmployees.filter(e => visible.includes(e.id));
 
   const allDays = Array.from({ length: daysInMonth }, (_, i) => {
     const d = i + 1;
@@ -54,8 +59,7 @@ export default async function DtrMonthlyPage({
         <div>
           <h1 className="text-2xl font-bold">DTR — Monthly</h1>
           <p className="text-sm text-slate-500">
-            Type <code className="rounded bg-slate-100 px-1 font-mono">HH:MM-HH:MM</code> per cell
-            (e.g. <code className="rounded bg-slate-100 px-1 font-mono">07:00-16:00</code>). Use <strong>Fill</strong> to auto-apply to all weekdays.
+            Drag to scroll. Type <code className="rounded bg-slate-100 px-1 font-mono">HH:MM-HH:MM</code> per cell.
           </p>
         </div>
         <form className="flex items-end gap-2">
@@ -66,7 +70,6 @@ export default async function DtrMonthlyPage({
           </label>
           <input type="hidden" name="half" value={half} />
           <button className="rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white">Go</button>
-          <Link href="/dtr" className="text-sm text-blue-600 hover:underline">Daily →</Link>
         </form>
       </div>
 
@@ -87,7 +90,7 @@ export default async function DtrMonthlyPage({
             shift: e.shift ? `${e.shift.startTime}–${e.shift.endTime}` : null,
             shiftIn: e.shift?.startTime ?? null,
             shiftOut: e.shift?.endTime ?? null,
-        }))}
+          }))}
           initialValues={initialValues}
         />
       ) : (

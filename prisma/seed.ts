@@ -15,7 +15,7 @@ const ADMIN_PERMS = [
   "payroll.view",
   "user.view", "user.manage",
 ];
-const USER_PERMS = ["dashboard.view"];
+const USER_PERMS = ["dashboard.view", "attendance.view", "dtr.view", "payroll.view"];
 
 async function main() {
   await prisma.role.upsert({

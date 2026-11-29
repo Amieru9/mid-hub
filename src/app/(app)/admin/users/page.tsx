@@ -9,7 +9,7 @@ import { createUser, toggleUserActive, updateUserRole, deleteUser } from "@/app/
 export default async function UsersPage() {
   const me = await requirePermission(PERMISSIONS.USER_VIEW);
   const [users, roles] = await Promise.all([
-    prisma.user.findMany({ include: { role: true }, orderBy: { createdAt: "asc" } }),
+    prisma.user.findMany({ include: { role: true, employee: true }, orderBy: { createdAt: "asc" } }),
     prisma.role.findMany({ orderBy: { name: "asc" } }),
   ]);
   const canManage = can(me.permissions, PERMISSIONS.USER_MANAGE);
@@ -24,20 +24,26 @@ export default async function UsersPage() {
         <section className="rounded-lg border border-slate-200 bg-white p-4">
           <h2 className="mb-3 text-sm font-semibold text-slate-700">Create account</h2>
           <p className="mb-3 text-xs text-slate-500">
-            As <strong>{me.roleName}</strong>, you can assign:{" "}
+            Assignable roles for <strong>{me.roleName}</strong>:{" "}
             <strong>{assignableRoles.map(r => r.name).join(", ")}</strong>.
+            If <strong>ID number</strong> + <strong>full name</strong> match an existing employee,
+            they&apos;ll be linked automatically.
           </p>
-          <ActionForm action={createUser} submitLabel="Create account" className="grid grid-cols-1 gap-3 md:grid-cols-4">
-            <Field label="Full name" name="name" required />
-            <Field label="Email" name="email" type="email" required />
-            <Field label="Password" name="password" type="password" required />
-            <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600">Role <span className="text-red-500">*</span></span>
-              <select name="roleId" required className="w-full rounded border border-slate-300 px-3 py-2 text-sm">
-                <option value="">Select role…</option>
-                {assignableRoles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-              </select>
-            </label>
+          <ActionForm action={createUser} submitLabel="Create account">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+              <Field label="Full name" name="name" required placeholder="Juan Dela Cruz" />
+              <Field label="ID number" name="idNumber" placeholder="LTO1234" />
+              <Field label="Email" name="email" type="email" required />
+              <Field label="Password" name="password" type="password" required />
+              <label className="block">
+                <span className="mb-1 block text-xs font-medium text-slate-600">Role *</span>
+                <select name="roleId" required
+                  className="w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900">
+                  <option value="">Select…</option>
+                  {assignableRoles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                </select>
+              </label>
+            </div>
           </ActionForm>
         </section>
       )}
@@ -49,6 +55,7 @@ export default async function UsersPage() {
               <th className="px-4 py-2">Name</th>
               <th className="px-4 py-2">Email</th>
               <th className="px-4 py-2">Role</th>
+              <th className="px-4 py-2">Employee link</th>
               <th className="px-4 py-2">Status</th>
               {canManage && <th className="px-4 py-2 text-right">Actions</th>}
             </tr>
@@ -66,7 +73,7 @@ export default async function UsersPage() {
                       <form action={updateUserRole} className="flex items-center gap-2">
                         <input type="hidden" name="id" value={u.id} />
                         <select name="roleId" defaultValue={u.roleId}
-                          className="rounded border border-slate-300 px-2 py-1 text-xs">
+                          className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-900">
                           {roleChoices.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
                         </select>
                         <button className="text-xs text-blue-600 hover:underline">Set</button>
@@ -74,6 +81,11 @@ export default async function UsersPage() {
                     ) : (
                       <span className="rounded bg-slate-100 px-2 py-0.5 text-xs">{u.role.name}</span>
                     )}
+                  </td>
+                  <td className="px-4 py-2 text-xs">
+                    {u.employee
+                      ? <span className="rounded bg-green-100 px-2 py-0.5 text-green-800">{u.employee.idNumber}</span>
+                      : <span className="text-slate-400">— none —</span>}
                   </td>
                   <td className="px-4 py-2">
                     <span className={u.isActive ? "text-green-600" : "text-red-600"}>

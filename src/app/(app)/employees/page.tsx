@@ -1,3 +1,4 @@
+import { visibleEmployeeIds } from "@/lib/scope";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission, can } from "@/lib/rbac";
@@ -20,10 +21,14 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
         ],
       }
     : undefined;
-  const [employees, shifts] = await Promise.all([
+  const visible = visibleEmployeeIds(user);
+  const [allEmployees, shifts] = await Promise.all([
     prisma.employee.findMany({ where, orderBy: [{ lastName: "asc" }, { firstName: "asc" }] }),
     prisma.shift.findMany({ orderBy: { name: "asc" } }),
   ]);
+  const employees = visible === null
+    ? allEmployees
+    : allEmployees.filter(e => visible.includes(e.id));
   const canManage = can(user.permissions, PERMISSIONS.EMPLOYEE_MANAGE);
 
   return (
@@ -43,10 +48,10 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
           <h2 className="mb-3 text-sm font-semibold text-slate-700">Add employee</h2>
           <ActionForm action={createEmployee} submitLabel="Create employee">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
-              <Field label="ID Number" name="idNumber" required placeholder="LTO4541" />
-              <Field label="First Name" name="firstName" required placeholder="MARK AMIEL" />
-              <Field label="Middle Name" name="middleName" placeholder="DALANGIN" />
-              <Field label="Last Name" name="lastName" required placeholder="VENUS" />
+              <Field label="ID Number" name="idNumber" required placeholder="LTO1234" />
+              <Field label="First Name" name="firstName" required placeholder="Juan" />
+              <Field label="Middle Name" name="middleName" placeholder="Santos" />
+              <Field label="Last Name" name="lastName" required placeholder="Dela Cruz" />
               <Field label="Birthday" name="birthday" type="date" required />
             </div>
             <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">

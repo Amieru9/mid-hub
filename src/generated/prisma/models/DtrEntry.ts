@@ -32,6 +32,8 @@ export type DtrEntryMinAggregateOutputType = {
   timeOut: string | null
   shiftStart: string | null
   shiftEnd: string | null
+  isFlexible: boolean | null
+  flexInEnd: string | null
   note: string | null
   createdById: string | null
   createdAt: Date | null
@@ -46,6 +48,8 @@ export type DtrEntryMaxAggregateOutputType = {
   timeOut: string | null
   shiftStart: string | null
   shiftEnd: string | null
+  isFlexible: boolean | null
+  flexInEnd: string | null
   note: string | null
   createdById: string | null
   createdAt: Date | null
@@ -60,6 +64,8 @@ export type DtrEntryCountAggregateOutputType = {
   timeOut: number
   shiftStart: number
   shiftEnd: number
+  isFlexible: number
+  flexInEnd: number
   note: number
   createdById: number
   createdAt: number
@@ -76,6 +82,8 @@ export type DtrEntryMinAggregateInputType = {
   timeOut?: true
   shiftStart?: true
   shiftEnd?: true
+  isFlexible?: true
+  flexInEnd?: true
   note?: true
   createdById?: true
   createdAt?: true
@@ -90,6 +98,8 @@ export type DtrEntryMaxAggregateInputType = {
   timeOut?: true
   shiftStart?: true
   shiftEnd?: true
+  isFlexible?: true
+  flexInEnd?: true
   note?: true
   createdById?: true
   createdAt?: true
@@ -104,6 +114,8 @@ export type DtrEntryCountAggregateInputType = {
   timeOut?: true
   shiftStart?: true
   shiftEnd?: true
+  isFlexible?: true
+  flexInEnd?: true
   note?: true
   createdById?: true
   createdAt?: true
@@ -191,6 +203,8 @@ export type DtrEntryGroupByOutputType = {
   timeOut: string
   shiftStart: string
   shiftEnd: string
+  isFlexible: boolean
+  flexInEnd: string | null
   note: string | null
   createdById: string | null
   createdAt: Date
@@ -226,6 +240,8 @@ export type DtrEntryWhereInput = {
   timeOut?: Prisma.StringFilter<"DtrEntry"> | string
   shiftStart?: Prisma.StringFilter<"DtrEntry"> | string
   shiftEnd?: Prisma.StringFilter<"DtrEntry"> | string
+  isFlexible?: Prisma.BoolFilter<"DtrEntry"> | boolean
+  flexInEnd?: Prisma.StringNullableFilter<"DtrEntry"> | string | null
   note?: Prisma.StringNullableFilter<"DtrEntry"> | string | null
   createdById?: Prisma.StringNullableFilter<"DtrEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"DtrEntry"> | Date | string
@@ -242,6 +258,8 @@ export type DtrEntryOrderByWithRelationInput = {
   timeOut?: Prisma.SortOrder
   shiftStart?: Prisma.SortOrder
   shiftEnd?: Prisma.SortOrder
+  isFlexible?: Prisma.SortOrder
+  flexInEnd?: Prisma.SortOrderInput | Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
   createdById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -262,6 +280,8 @@ export type DtrEntryWhereUniqueInput = Prisma.AtLeast<{
   timeOut?: Prisma.StringFilter<"DtrEntry"> | string
   shiftStart?: Prisma.StringFilter<"DtrEntry"> | string
   shiftEnd?: Prisma.StringFilter<"DtrEntry"> | string
+  isFlexible?: Prisma.BoolFilter<"DtrEntry"> | boolean
+  flexInEnd?: Prisma.StringNullableFilter<"DtrEntry"> | string | null
   note?: Prisma.StringNullableFilter<"DtrEntry"> | string | null
   createdById?: Prisma.StringNullableFilter<"DtrEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"DtrEntry"> | Date | string
@@ -278,6 +298,8 @@ export type DtrEntryOrderByWithAggregationInput = {
   timeOut?: Prisma.SortOrder
   shiftStart?: Prisma.SortOrder
   shiftEnd?: Prisma.SortOrder
+  isFlexible?: Prisma.SortOrder
+  flexInEnd?: Prisma.SortOrderInput | Prisma.SortOrder
   note?: Prisma.SortOrderInput | Prisma.SortOrder
   createdById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -298,6 +320,8 @@ export type DtrEntryScalarWhereWithAggregatesInput = {
   timeOut?: Prisma.StringWithAggregatesFilter<"DtrEntry"> | string
   shiftStart?: Prisma.StringWithAggregatesFilter<"DtrEntry"> | string
   shiftEnd?: Prisma.StringWithAggregatesFilter<"DtrEntry"> | string
+  isFlexible?: Prisma.BoolWithAggregatesFilter<"DtrEntry"> | boolean
+  flexInEnd?: Prisma.StringNullableWithAggregatesFilter<"DtrEntry"> | string | null
   note?: Prisma.StringNullableWithAggregatesFilter<"DtrEntry"> | string | null
   createdById?: Prisma.StringNullableWithAggregatesFilter<"DtrEntry"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"DtrEntry"> | Date | string
@@ -311,6 +335,8 @@ export type DtrEntryCreateInput = {
   timeOut: string
   shiftStart: string
   shiftEnd: string
+  isFlexible?: boolean
+  flexInEnd?: string | null
   note?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -326,6 +352,8 @@ export type DtrEntryUncheckedCreateInput = {
   timeOut: string
   shiftStart: string
   shiftEnd: string
+  isFlexible?: boolean
+  flexInEnd?: string | null
   note?: string | null
   createdById?: string | null
   createdAt?: Date | string
@@ -339,6 +367,8 @@ export type DtrEntryUpdateInput = {
   timeOut?: Prisma.StringFieldUpdateOperationsInput | string
   shiftStart?: Prisma.StringFieldUpdateOperationsInput | string
   shiftEnd?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -354,6 +384,8 @@ export type DtrEntryUncheckedUpdateInput = {
   timeOut?: Prisma.StringFieldUpdateOperationsInput | string
   shiftStart?: Prisma.StringFieldUpdateOperationsInput | string
   shiftEnd?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -368,6 +400,8 @@ export type DtrEntryCreateManyInput = {
   timeOut: string
   shiftStart: string
   shiftEnd: string
+  isFlexible?: boolean
+  flexInEnd?: string | null
   note?: string | null
   createdById?: string | null
   createdAt?: Date | string
@@ -381,6 +415,8 @@ export type DtrEntryUpdateManyMutationInput = {
   timeOut?: Prisma.StringFieldUpdateOperationsInput | string
   shiftStart?: Prisma.StringFieldUpdateOperationsInput | string
   shiftEnd?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -394,6 +430,8 @@ export type DtrEntryUncheckedUpdateManyInput = {
   timeOut?: Prisma.StringFieldUpdateOperationsInput | string
   shiftStart?: Prisma.StringFieldUpdateOperationsInput | string
   shiftEnd?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -423,6 +461,8 @@ export type DtrEntryCountOrderByAggregateInput = {
   timeOut?: Prisma.SortOrder
   shiftStart?: Prisma.SortOrder
   shiftEnd?: Prisma.SortOrder
+  isFlexible?: Prisma.SortOrder
+  flexInEnd?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -437,6 +477,8 @@ export type DtrEntryMaxOrderByAggregateInput = {
   timeOut?: Prisma.SortOrder
   shiftStart?: Prisma.SortOrder
   shiftEnd?: Prisma.SortOrder
+  isFlexible?: Prisma.SortOrder
+  flexInEnd?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -451,6 +493,8 @@ export type DtrEntryMinOrderByAggregateInput = {
   timeOut?: Prisma.SortOrder
   shiftStart?: Prisma.SortOrder
   shiftEnd?: Prisma.SortOrder
+  isFlexible?: Prisma.SortOrder
+  flexInEnd?: Prisma.SortOrder
   note?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -548,6 +592,8 @@ export type DtrEntryCreateWithoutCreatedByInput = {
   timeOut: string
   shiftStart: string
   shiftEnd: string
+  isFlexible?: boolean
+  flexInEnd?: string | null
   note?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -562,6 +608,8 @@ export type DtrEntryUncheckedCreateWithoutCreatedByInput = {
   timeOut: string
   shiftStart: string
   shiftEnd: string
+  isFlexible?: boolean
+  flexInEnd?: string | null
   note?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -603,6 +651,8 @@ export type DtrEntryScalarWhereInput = {
   timeOut?: Prisma.StringFilter<"DtrEntry"> | string
   shiftStart?: Prisma.StringFilter<"DtrEntry"> | string
   shiftEnd?: Prisma.StringFilter<"DtrEntry"> | string
+  isFlexible?: Prisma.BoolFilter<"DtrEntry"> | boolean
+  flexInEnd?: Prisma.StringNullableFilter<"DtrEntry"> | string | null
   note?: Prisma.StringNullableFilter<"DtrEntry"> | string | null
   createdById?: Prisma.StringNullableFilter<"DtrEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"DtrEntry"> | Date | string
@@ -616,6 +666,8 @@ export type DtrEntryCreateWithoutEmployeeInput = {
   timeOut: string
   shiftStart: string
   shiftEnd: string
+  isFlexible?: boolean
+  flexInEnd?: string | null
   note?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -629,6 +681,8 @@ export type DtrEntryUncheckedCreateWithoutEmployeeInput = {
   timeOut: string
   shiftStart: string
   shiftEnd: string
+  isFlexible?: boolean
+  flexInEnd?: string | null
   note?: string | null
   createdById?: string | null
   createdAt?: Date | string
@@ -668,6 +722,8 @@ export type DtrEntryCreateManyCreatedByInput = {
   timeOut: string
   shiftStart: string
   shiftEnd: string
+  isFlexible?: boolean
+  flexInEnd?: string | null
   note?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -680,6 +736,8 @@ export type DtrEntryUpdateWithoutCreatedByInput = {
   timeOut?: Prisma.StringFieldUpdateOperationsInput | string
   shiftStart?: Prisma.StringFieldUpdateOperationsInput | string
   shiftEnd?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -694,6 +752,8 @@ export type DtrEntryUncheckedUpdateWithoutCreatedByInput = {
   timeOut?: Prisma.StringFieldUpdateOperationsInput | string
   shiftStart?: Prisma.StringFieldUpdateOperationsInput | string
   shiftEnd?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -707,6 +767,8 @@ export type DtrEntryUncheckedUpdateManyWithoutCreatedByInput = {
   timeOut?: Prisma.StringFieldUpdateOperationsInput | string
   shiftStart?: Prisma.StringFieldUpdateOperationsInput | string
   shiftEnd?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -719,6 +781,8 @@ export type DtrEntryCreateManyEmployeeInput = {
   timeOut: string
   shiftStart: string
   shiftEnd: string
+  isFlexible?: boolean
+  flexInEnd?: string | null
   note?: string | null
   createdById?: string | null
   createdAt?: Date | string
@@ -732,6 +796,8 @@ export type DtrEntryUpdateWithoutEmployeeInput = {
   timeOut?: Prisma.StringFieldUpdateOperationsInput | string
   shiftStart?: Prisma.StringFieldUpdateOperationsInput | string
   shiftEnd?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -745,6 +811,8 @@ export type DtrEntryUncheckedUpdateWithoutEmployeeInput = {
   timeOut?: Prisma.StringFieldUpdateOperationsInput | string
   shiftStart?: Prisma.StringFieldUpdateOperationsInput | string
   shiftEnd?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -758,6 +826,8 @@ export type DtrEntryUncheckedUpdateManyWithoutEmployeeInput = {
   timeOut?: Prisma.StringFieldUpdateOperationsInput | string
   shiftStart?: Prisma.StringFieldUpdateOperationsInput | string
   shiftEnd?: Prisma.StringFieldUpdateOperationsInput | string
+  isFlexible?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  flexInEnd?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -774,6 +844,8 @@ export type DtrEntrySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   timeOut?: boolean
   shiftStart?: boolean
   shiftEnd?: boolean
+  isFlexible?: boolean
+  flexInEnd?: boolean
   note?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -790,6 +862,8 @@ export type DtrEntrySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   timeOut?: boolean
   shiftStart?: boolean
   shiftEnd?: boolean
+  isFlexible?: boolean
+  flexInEnd?: boolean
   note?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -806,6 +880,8 @@ export type DtrEntrySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   timeOut?: boolean
   shiftStart?: boolean
   shiftEnd?: boolean
+  isFlexible?: boolean
+  flexInEnd?: boolean
   note?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -822,13 +898,15 @@ export type DtrEntrySelectScalar = {
   timeOut?: boolean
   shiftStart?: boolean
   shiftEnd?: boolean
+  isFlexible?: boolean
+  flexInEnd?: boolean
   note?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type DtrEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "employeeId" | "date" | "timeIn" | "timeOut" | "shiftStart" | "shiftEnd" | "note" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["dtrEntry"]>
+export type DtrEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "employeeId" | "date" | "timeIn" | "timeOut" | "shiftStart" | "shiftEnd" | "isFlexible" | "flexInEnd" | "note" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["dtrEntry"]>
 export type DtrEntryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   employee?: boolean | Prisma.EmployeeDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.DtrEntry$createdByArgs<ExtArgs>
@@ -856,6 +934,8 @@ export type $DtrEntryPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     timeOut: string
     shiftStart: string
     shiftEnd: string
+    isFlexible: boolean
+    flexInEnd: string | null
     note: string | null
     createdById: string | null
     createdAt: Date
@@ -1292,6 +1372,8 @@ export interface DtrEntryFieldRefs {
   readonly timeOut: Prisma.FieldRef<"DtrEntry", 'String'>
   readonly shiftStart: Prisma.FieldRef<"DtrEntry", 'String'>
   readonly shiftEnd: Prisma.FieldRef<"DtrEntry", 'String'>
+  readonly isFlexible: Prisma.FieldRef<"DtrEntry", 'Boolean'>
+  readonly flexInEnd: Prisma.FieldRef<"DtrEntry", 'String'>
   readonly note: Prisma.FieldRef<"DtrEntry", 'String'>
   readonly createdById: Prisma.FieldRef<"DtrEntry", 'String'>
   readonly createdAt: Prisma.FieldRef<"DtrEntry", 'DateTime'>

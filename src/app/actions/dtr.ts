@@ -13,7 +13,19 @@ async function syncLateStatus(employeeId: string, date: Date, createdById: strin
     where: { employeeId_date: { employeeId, date } },
   });
   if (!entry) return;
-  const isLate = timeToMinutes(entry.timeIn) > timeToMinutes(entry.shiftStart);
+
+  const shift = await prisma.employee.findUnique({
+    where: { id: employeeId }, include: { shift: true },
+  });
+  if (!shift?.shift) return;
+
+  let isLate: boolean;
+  if (entry.isFlexible && entry.flexInEnd) {
+    isLate = timeToMinutes(entry.timeIn) > timeToMinutes(entry.flexInEnd);
+  } else {
+    isLate = timeToMinutes(entry.timeIn) > timeToMinutes(entry.shiftStart);
+  }
+
   const current = await prisma.attendance.findUnique({
     where: { employeeId_date: { employeeId, date } },
   });
@@ -63,8 +75,20 @@ export async function saveDtr(_p: State, fd: FormData): Promise<State> {
 
     ops.push(prisma.dtrEntry.upsert({
       where: { employeeId_date: { employeeId, date } },
-      update: { timeIn, timeOut, shiftStart: emp.shift.startTime, shiftEnd: emp.shift.endTime, createdById: user.id },
-      create: { employeeId, date, timeIn, timeOut, shiftStart: emp.shift.startTime, shiftEnd: emp.shift.endTime, createdById: user.id },
+      update: {
+        timeIn, timeOut,
+        shiftStart: emp.shift.startTime, shiftEnd: emp.shift.endTime,
+        isFlexible: emp.shift.isFlexible,
+        flexInEnd: emp.shift.flexInEnd,
+        createdById: user.id,
+      },
+      create: {
+        employeeId, date, timeIn, timeOut,
+        shiftStart: emp.shift.startTime, shiftEnd: emp.shift.endTime,
+        isFlexible: emp.shift.isFlexible,
+        flexInEnd: emp.shift.flexInEnd,
+        createdById: user.id,
+      },
     }));
     touched.push({ employeeId, date });
   }
@@ -120,7 +144,7 @@ export async function saveDtrMonth(_p: State, fd: FormData): Promise<State> {
         continue;
       }
       if (timeIn >= timeOut) {
-        errors.push(`${emp.idNumber} d${d}: in before out`);
+        errors.push(`${emp.idNumber} d${d}: in must be before out`);
         continue;
       }
       if (!emp.shift) {
@@ -130,8 +154,20 @@ export async function saveDtrMonth(_p: State, fd: FormData): Promise<State> {
 
       ops.push(prisma.dtrEntry.upsert({
         where: { employeeId_date: { employeeId: emp.id, date } },
-        update: { timeIn, timeOut, shiftStart: emp.shift.startTime, shiftEnd: emp.shift.endTime, createdById: user.id },
-        create: { employeeId: emp.id, date, timeIn, timeOut, shiftStart: emp.shift.startTime, shiftEnd: emp.shift.endTime, createdById: user.id },
+        update: {
+          timeIn, timeOut,
+          shiftStart: emp.shift.startTime, shiftEnd: emp.shift.endTime,
+          isFlexible: emp.shift.isFlexible,
+          flexInEnd: emp.shift.flexInEnd,
+          createdById: user.id,
+        },
+        create: {
+          employeeId: emp.id, date, timeIn, timeOut,
+          shiftStart: emp.shift.startTime, shiftEnd: emp.shift.endTime,
+          isFlexible: emp.shift.isFlexible,
+          flexInEnd: emp.shift.flexInEnd,
+          createdById: user.id,
+        },
       }));
       touched.push({ employeeId: emp.id, date });
     }

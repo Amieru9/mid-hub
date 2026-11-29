@@ -401,6 +401,7 @@ export const ModelName = {
   User: 'User',
   Employee: 'Employee',
   Shift: 'Shift',
+  AttendanceStatusConfig: 'AttendanceStatusConfig',
   Attendance: 'Attendance',
   DtrEntry: 'DtrEntry',
   Settings: 'Settings'
@@ -419,7 +420,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "role" | "user" | "employee" | "shift" | "attendance" | "dtrEntry" | "settings"
+    modelProps: "role" | "user" | "employee" | "shift" | "attendanceStatusConfig" | "attendance" | "dtrEntry" | "settings"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -719,6 +720,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    AttendanceStatusConfig: {
+      payload: Prisma.$AttendanceStatusConfigPayload<ExtArgs>
+      fields: Prisma.AttendanceStatusConfigFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AttendanceStatusConfigFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AttendanceStatusConfigFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload>
+        }
+        findFirst: {
+          args: Prisma.AttendanceStatusConfigFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AttendanceStatusConfigFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload>
+        }
+        findMany: {
+          args: Prisma.AttendanceStatusConfigFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload>[]
+        }
+        create: {
+          args: Prisma.AttendanceStatusConfigCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload>
+        }
+        createMany: {
+          args: Prisma.AttendanceStatusConfigCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AttendanceStatusConfigCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload>[]
+        }
+        delete: {
+          args: Prisma.AttendanceStatusConfigDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload>
+        }
+        update: {
+          args: Prisma.AttendanceStatusConfigUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload>
+        }
+        deleteMany: {
+          args: Prisma.AttendanceStatusConfigDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AttendanceStatusConfigUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AttendanceStatusConfigUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload>[]
+        }
+        upsert: {
+          args: Prisma.AttendanceStatusConfigUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AttendanceStatusConfigPayload>
+        }
+        aggregate: {
+          args: Prisma.AttendanceStatusConfigAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAttendanceStatusConfig>
+        }
+        groupBy: {
+          args: Prisma.AttendanceStatusConfigGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AttendanceStatusConfigGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AttendanceStatusConfigCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AttendanceStatusConfigCountAggregateOutputType> | number
+        }
+      }
+    }
     Attendance: {
       payload: Prisma.$AttendancePayload<ExtArgs>
       fields: Prisma.AttendanceFieldRefs
@@ -994,8 +1069,10 @@ export const UserScalarFieldEnum = {
   email: 'email',
   passwordHash: 'passwordHash',
   name: 'name',
+  idNumber: 'idNumber',
   isActive: 'isActive',
   roleId: 'roleId',
+  employeeId: 'employeeId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1026,12 +1103,30 @@ export const ShiftScalarFieldEnum = {
   name: 'name',
   startTime: 'startTime',
   endTime: 'endTime',
+  isFlexible: 'isFlexible',
+  flexInStart: 'flexInStart',
+  flexInEnd: 'flexInEnd',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type ShiftScalarFieldEnum = (typeof ShiftScalarFieldEnum)[keyof typeof ShiftScalarFieldEnum]
+
+
+export const AttendanceStatusConfigScalarFieldEnum = {
+  id: 'id',
+  value: 'value',
+  label: 'label',
+  short: 'short',
+  badge: 'badge',
+  autoDtrHours: 'autoDtrHours',
+  isSystem: 'isSystem',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AttendanceStatusConfigScalarFieldEnum = (typeof AttendanceStatusConfigScalarFieldEnum)[keyof typeof AttendanceStatusConfigScalarFieldEnum]
 
 
 export const AttendanceScalarFieldEnum = {
@@ -1055,6 +1150,8 @@ export const DtrEntryScalarFieldEnum = {
   timeOut: 'timeOut',
   shiftStart: 'shiftStart',
   shiftEnd: 'shiftEnd',
+  isFlexible: 'isFlexible',
+  flexInEnd: 'flexInEnd',
   note: 'note',
   createdById: 'createdById',
   createdAt: 'createdAt',
@@ -1287,6 +1384,7 @@ export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   employee?: Prisma.EmployeeOmit
   shift?: Prisma.ShiftOmit
+  attendanceStatusConfig?: Prisma.AttendanceStatusConfigOmit
   attendance?: Prisma.AttendanceOmit
   dtrEntry?: Prisma.DtrEntryOmit
   settings?: Prisma.SettingsOmit

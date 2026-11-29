@@ -65,3 +65,31 @@ export async function deleteEmployee(fd: FormData) {
   await prisma.employee.delete({ where: { id: String(fd.get("id")) } });
   revalidatePath("/employees");
 }
+
+export async function deactivateEmployee(fd: FormData) {
+  await requirePermission(PERMISSIONS.EMPLOYEE_MANAGE);
+  const id = String(fd.get("id"));
+  const reason = String(fd.get("reason") ?? "RESIGNED");
+  const note = String(fd.get("note") ?? "").trim() || null;
+
+  await prisma.employee.update({
+    where: { id },
+    data: {
+      isActive: false,
+      inactiveReason: reason,
+      inactiveDate: new Date(),
+      inactiveNote: note,
+    },
+  });
+  revalidatePath("/employees");
+}
+
+export async function reactivateEmployee(fd: FormData) {
+  await requirePermission(PERMISSIONS.EMPLOYEE_MANAGE);
+  const id = String(fd.get("id"));
+  await prisma.employee.update({
+    where: { id },
+    data: { isActive: true, inactiveReason: null, inactiveDate: null, inactiveNote: null },
+  });
+  revalidatePath("/employees");
+}

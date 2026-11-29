@@ -22,13 +22,18 @@ model User {
   email        String      @unique
   passwordHash String
   name         String
+  idNumber     String?
   isActive     Boolean     @default(true)
   roleId       String
   role         Role        @relation(fields: [roleId], references: [id])
+  employeeId   String?     @unique
+  employee     Employee?   @relation(fields: [employeeId], references: [id])
   attendance   Attendance[]
   dtrEntries   DtrEntry[]
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+  sectionId  String?          // which section this admin/user belongs to
+  section    Section?  @relation(fields: [sectionId], references: [id])
 }
 
 model Employee {
@@ -43,21 +48,43 @@ model Employee {
   shift      Shift?      @relation(fields: [shiftId], references: [id])
   dailyRate  Float?
   taxExempt  Boolean     @default(false)
+  user       User?
   attendance Attendance[]
   dtrEntries DtrEntry[]
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
+  isActive      Boolean   @default(true)
+  inactiveReason String?                    // "RESIGNED", "TRANSFERRED", "RETIRED", "TERMINATED"
+  inactiveDate   DateTime?                  // when they stopped being active
+  inactiveNote   String?                    // free-text
+  sectionId  String?
+  section    Section?  @relation(fields: [sectionId], references: [id])
 }
 
 model Shift {
-  id        String     @id @default(cuid())
-  name      String     @unique
-  startTime String
-  endTime   String
-  isActive  Boolean    @default(true)
-  employees Employee[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id           String     @id @default(cuid())
+  name         String     @unique
+  startTime    String
+  endTime      String
+  isFlexible   Boolean    @default(false)
+  flexInStart  String?
+  flexInEnd    String?
+  isActive     Boolean    @default(true)
+  employees    Employee[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model AttendanceStatusConfig {
+  id           String   @id @default(cuid())
+  value        String   @unique
+  label        String
+  short        String
+  badge        String
+  autoDtrHours Float?
+  isSystem     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 model Attendance {
@@ -85,6 +112,8 @@ model DtrEntry {
   timeOut     String
   shiftStart  String
   shiftEnd    String
+  isFlexible  Boolean  @default(false)
+  flexInEnd   String?
   note        String?
   createdById String?
   createdBy   User?    @relation(fields: [createdById], references: [id])
@@ -102,4 +131,26 @@ model Settings {
   thresholdMode    String   @default("PER_EMPLOYEE")
   thresholdValue   Float    @default(250000)
   updatedAt        DateTime @updatedAt
+}
+
+model Division {
+  id        String    @id @default(cuid())
+  name      String    @unique   // "MID"
+  code      String    @unique   // "MID"
+  sections  Section[]
+  createdAt DateTime  @default(now())
+}
+
+model Section {
+  id         String     @id @default(cuid())
+  name       String                       // "Service Desk"
+  code       String                       // "MID-SD"
+  divisionId String
+  division   Division   @relation(fields: [divisionId], references: [id])
+  employees  Employee[]
+  admins     User[]                       // section admins
+  isActive   Boolean    @default(true)
+  createdAt  DateTime   @default(now())
+
+  @@unique([divisionId, code])
 }

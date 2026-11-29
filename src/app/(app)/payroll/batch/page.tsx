@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
+import { visibleEmployeeIds } from "@/lib/scope";
+import { redirect } from "next/navigation";
 import { PERMISSIONS } from "@/lib/permissions";
-import { computePayroll } from "@/lib/payroll";
+import { computePayroll, synthesizeDtrEntries } from "@/lib/payroll";
 import { getSettings } from "@/lib/settings";
 import { peso } from "@/lib/time-utils";
 
-export default async function BatchPayrollPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
-  await requirePermission(PERMISSIONS.PAYROLL_VIEW);
+export default async function BatchPayrollPage({
+  searchParams,
+}: { searchParams: Promise<{ month?: string }> }) {
+  const me = await requirePermission(PERMISSIONS.PAYROLL_VIEW);
   const sp = await searchParams;
+  if (visibleEmployeeIds(me) !== null) redirect("/payroll");
   const month = sp.month ?? new Date().toISOString().slice(0, 7);
   const [y, m] = month.split("-").map(Number);
   const monthStart = new Date(Date.UTC(y, m - 1, 1));
@@ -26,14 +31,22 @@ export default async function BatchPayrollPage({ searchParams }: { searchParams:
       return { emp, skip: true as const };
     }
     const [mEntries, pEntries] = await Promise.all([
-      prisma.dtrEntry.findMany({ where: { employeeId: emp.id, date: { gte: monthStart, lte: monthEnd } } }),
-      prisma.dtrEntry.findMany({ where: { employeeId: emp.id, date: { gte: yearStart, lte: priorEnd } } }),
+      synthesizeDtrEntries(
+        emp.id, monthStart, monthEnd,
+        emp.shift?.startTime ?? "07:00",
+        emp.shift?.endTime ?? "16:00",
+      ),
+      prisma.dtrEntry.findMany({
+        where: { employeeId: emp.id, date: { gte: yearStart, lte: priorEnd } },
+      }),
     ]);
-    const toInput = (e: { date: Date; timeIn: string; timeOut: string; shiftStart: string; shiftEnd: string }) => ({
-      date: e.date, timeIn: e.timeIn, timeOut: e.timeOut, shiftStart: e.shiftStart, shiftEnd: e.shiftEnd,
-    });
     const p = computePayroll(
-      mEntries.map(toInput), pEntries.map(toInput),
+      mEntries,
+      pEntries.map(e => ({
+        date: e.date, timeIn: e.timeIn, timeOut: e.timeOut,
+        shiftStart: e.shiftStart, shiftEnd: e.shiftEnd,
+        isFlexible: e.isFlexible, flexInEnd: e.flexInEnd,
+      })),
       emp.dailyRate, emp.taxExempt, settings,
     );
     return { emp, skip: false as const, p };
@@ -107,7 +120,9 @@ export default async function BatchPayrollPage({ searchParams }: { searchParams:
                   <td className="px-2 py-1.5 font-mono">{r.emp.idNumber}</td>
                   <td className="px-2 py-1.5">
                     {r.emp.taxExempt ? "Exempt" : "Std"}
-                    {p.surchargeApplied && <span className="ml-1 rounded bg-orange-200 px-1 text-[10px]">+surcharge</span>}
+                    {p.surchargeApplied && (
+                      <span className="ml-1 rounded bg-orange-200 px-1 text-[10px]">+surcharge</span>
+                    )}
                   </td>
                   <td className="px-2 py-1.5 text-right">{peso(p.totalRegularPay)}</td>
                   <td className="px-2 py-1.5 text-right">{peso(p.totalOtPay)}</td>
